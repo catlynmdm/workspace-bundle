@@ -1,0 +1,403 @@
+/* Object list: header, one card with filters, selection band, grid and pager. */
+.list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.list-title h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+.list-sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.list-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.list-actions .btn {
+  height: 36px;
+  padding: 0 14px;
+}
+.btn-icon {
+  width: 36px;
+  justify-content: center;
+  padding: 0 !important;
+}
+
+.list-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+/* filter row */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 10px;
+  padding: 12px 12px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.ffield {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 100px;
+  max-width: 240px;
+  flex: 1 1 110px;
+}
+.ffield-search {
+  flex-basis: 170px;
+  max-width: 300px;
+}
+.ffield-range {
+  min-width: 170px;
+}
+.ffield-label {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ffield-control {
+  position: relative;
+  display: flex;
+}
+.ffield-control > * {
+  flex: 1;
+  min-width: 0;
+}
+.ffield-control .input,
+.searchbox .input {
+  width: 100%;
+  height: 34px;
+}
+.finput,
+.searchbox {
+  position: relative;
+  display: flex;
+}
+.finput svg,
+.searchbox-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.finput .input,
+.searchbox .input {
+  padding-left: 30px;
+}
+.frange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.frange-sep {
+  color: var(--muted);
+}
+.fsel,
+.fselect {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  color: var(--muted);
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6c82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 8px center;
+  cursor: pointer;
+}
+.fsel.is-set,
+.fselect.is-set,
+.ffield.is-active .input {
+  color: var(--text);
+  border-color: var(--c-secondary);
+  background-color: #f3f7ff;
+}
+.fselect {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  background-image: none;
+}
+.fselect svg {
+  position: absolute;
+  right: 8px;
+  color: var(--muted);
+}
+.fselect.is-set svg {
+  display: none;
+}
+.fselect-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ffield-clear {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--c-secondary);
+  cursor: pointer;
+}
+.ffield-clear:hover {
+  background: var(--surface-hover);
+}
+.filters-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  height: 34px;
+}
+.filters-end .btn {
+  color: var(--muted);
+}
+.filters-end .btn:disabled {
+  opacity: 0.55;
+}
+
+/* selection band */
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #eaf1fb;
+  border-bottom: 1px solid var(--border);
+}
+.bulk-bar .btn-sm {
+  background: var(--surface);
+}
+
+/* grid look */
+.list-card .grid-scroll {
+  flex: 1;
+}
+.list-card .grid-head {
+  background: var(--surface);
+}
+.list-card .band-cell {
+  padding: 8px 10px;
+  font-size: var(--fs);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--link);
+  background: #eef5fd;
+  box-shadow: none;
+  border-right: 1px solid #d6e4f5;
+  border-bottom: 1px solid #d6e4f5;
+}
+.list-card .band-blank {
+  background: #eef5fd;
+}
+.list-card .grid-header {
+  border-bottom: 2px solid var(--c-navy);
+}
+.list-card .hcell {
+  height: 38px;
+  font-size: var(--fs);
+  color: var(--text);
+  border-right: 0;
+}
+.list-card .grid-header .pinned {
+  background: var(--surface);
+}
+.list-card .sort-ind {
+  color: var(--muted);
+}
+.list-card .hcell.sorted .sort-ind {
+  color: var(--c-navy);
+}
+.list-card .body-row {
+  height: auto;
+  min-height: 60px;
+  align-items: stretch;
+}
+.list-card .cell {
+  padding: 10px;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+}
+.list-card .cell-title {
+  font-weight: 400;
+  color: var(--text);
+}
+.list-card .cell-title .cell-text {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+}
+.list-card .cell-link {
+  color: inherit;
+}
+.list-card .mono {
+  font-size: var(--fs-md);
+}
+.list-card .thumb {
+  width: 40px;
+  height: 40px;
+}
+.cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cell-sub {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-sub .mono,
+.cell-sub .chip {
+  font-size: var(--fs-sm);
+}
+.row-actions {
+  display: flex;
+  gap: 2px;
+}
+.row-actions .icon-btn {
+  color: var(--text-2);
+}
+.list-card .grid-header .pinned-right,
+.list-card .body-row .pinned-right {
+  box-shadow: -1px 0 0 var(--border);
+}
+
+/* status badge: dot and label on a tint of the place colour */
+.status-badge {
+  --status: var(--c-neutral);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--status) 70%, #0f172a);
+  background: color-mix(in srgb, var(--status) 14%, #fff);
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status);
+}
+
+/* pager */
+.list-card .pager {
+  background: var(--surface);
+}
+.list-card .pager-buttons {
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .list-head {
+    flex-direction: column;
+  }
+  .list-actions {
+    justify-content: flex-start;
+  }
+  .ffield,
+  .ffield-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .filters-end {
+    margin-left: 0;
+  }
+  /* stacked filters would squeeze the grid to nothing; let the page scroll instead */
+  .list-card {
+    flex: none;
+  }
+  .list-card .grid-scroll {
+    flex: none;
+    height: 70vh;
+  }
+}
+
+/* double-click editing */
+.cell-editable {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: inherit;
+  min-width: 0;
+  cursor: text;
+}
+.cell-editor {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+}
+.cell-editor.is-invalid {
+  border-color: var(--c-error);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+/* toolbars above a table, e.g. on the class, store and user pages */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.toolbar-spacer {
+  flex: 1;
+}
+.toolbar .searchbox {
+  width: 360px;
+  max-width: 40vw;
+}
+
+.thumb-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.thumb-more {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+}

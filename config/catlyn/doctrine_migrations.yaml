@@ -1,0 +1,3 @@
+doctrine_migrations:
+    migrations_paths:
+        Vezo\CatlynWorkspaceBundle\Migrations: '@CatlynWorkspaceBundle/src/Migrations'

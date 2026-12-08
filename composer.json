@@ -1,0 +1,25 @@
+{
+  "name": "catlyn/workspace-bundle",
+  "description": "Modern, configurable product workspace for Catlyn",
+  "type": "catlyn-bundle",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/catlynmdm/catlyn",
+  "require": {
+    "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
+    "catlyn/catlyn": "^1.0",
+    "catlyn/admin-ui-classic-bundle": "^1.0",
+    "phpoffice/phpspreadsheet": "^5.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Vezo\\CatlynWorkspaceBundle\\": "src/"
+    }
+  },
+  "extra": {
+    "catlyn": {
+      "bundles": [
+        "Vezo\\CatlynWorkspaceBundle\\CatlynWorkspaceBundle"
+      ]
+    }
+  }
+}

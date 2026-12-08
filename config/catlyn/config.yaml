@@ -1,0 +1,43 @@
+imports:
+    - { resource: security.yaml }
+    - { resource: doctrine_migrations.yaml }
+
+parameters:
+    # Where the workspace lives. '/' suits a PIM-only install; with the CMS, pick
+    # something like '/app' in the app config so it never clashes with website pages.
+    catlyn_workspace.base_path: '/'
+
+catlyn:
+    assets:
+        image:
+            thumbnails:
+                definitions:
+                    catlyn_workspace_grid:
+                        id: catlyn_workspace_grid
+                        name: catlyn_workspace_grid
+                        description: 'Product workspace grid thumbnail'
+                        group: ''
+                        items:
+                            - { method: frame, arguments: { width: 96, height: 96, forceResize: false } }
+                        format: WEBP
+                        quality: 82
+                        highResolution: 2.0
+                    catlyn_workspace_detail:
+                        id: catlyn_workspace_detail
+                        name: catlyn_workspace_detail
+                        description: 'Product workspace detail image'
+                        group: ''
+                        items:
+                            - { method: scaleByWidth, arguments: { width: 640, forceResize: false } }
+                        format: WEBP
+                        quality: 85
+                    catlyn_workspace_tile:
+                        id: catlyn_workspace_tile
+                        name: catlyn_workspace_tile
+                        description: 'Asset library tile'
+                        group: ''
+                        items:
+                            - { method: contain, arguments: { width: 240, height: 240, forceResize: false } }
+                        format: WEBP
+                        quality: 82
+                        highResolution: 2.0

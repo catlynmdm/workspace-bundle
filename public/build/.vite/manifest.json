@@ -1,0 +1,28 @@
+{
+  "src/design/login-background.jpg": {
+    "file": "assets/login-background-Cq2i6teQ.jpg",
+    "src": "src/design/login-background.jpg"
+  },
+  "src/design/logo-dark.svg": {
+    "file": "assets/logo-dark-Dwjmx-SJ.svg",
+    "src": "src/design/logo-dark.svg"
+  },
+  "src/design/logo-light.svg": {
+    "file": "assets/logo-light-Da1W_AO-.svg",
+    "src": "src/design/logo-light.svg"
+  },
+  "src/main.tsx": {
+    "file": "assets/main-BXjsj3Z_.js",
+    "name": "main",
+    "src": "src/main.tsx",
+    "isEntry": true,
+    "css": [
+      "assets/main-BD6rMoNF.css"
+    ],
+    "assets": [
+      "assets/logo-dark-Dwjmx-SJ.svg",
+      "assets/logo-light-Da1W_AO-.svg",
+      "assets/login-background-Cq2i6teQ.jpg"
+    ]
+  }
+}

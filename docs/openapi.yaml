@@ -1,0 +1,3200 @@
+openapi: 3.1.0
+info:
+  title: Product Workspace API
+  version: 1.0.0
+  description: |
+    JSON API behind the product workspace (CatlynWorkspaceBundle). It has its own firewall:
+    sign in with `POST /auth/login` (the same users as the admin), then send the session cookie.
+
+    Every write (POST, PUT, DELETE) needs the `x-catlyn-csrf-token` header. Signed in, the token
+    is in the workspace page's bootstrap JSON (`csrfToken`); the calls under `/auth` that work
+    signed out take the login page's `loginCsrfToken` instead.
+
+    Errors always look like `{"error": <status>, "message": "..."}`; validation errors add
+    `errors` keyed by field name.
+
+    Class names can be given as name (`Product`) or id (`PROD`). Localized values follow the
+    `locale` parameter, defaulting to the first system language.
+servers:
+  - url: /api/v1
+    description: Default base path (`catlyn_workspace.base_path` is `/`)
+  - url: /app/api/v1
+    description: With `catlyn_workspace.base_path` set to `/app`
+security:
+  - session: []
+
+tags:
+  - name: Account
+  - name: Classes
+  - name: Objects
+  - name: Views
+  - name: Jobs
+  - name: Completeness
+  - name: Dashboard
+  - name: History
+  - name: Lookups
+  - name: Access
+  - name: Reports
+    description: Grouped and list reports over a class, like Pimcore's custom reports without an SQL source. Viewing needs `catlyn_workspace_reports`, editing `catlyn_workspace_manage_reports`.
+  - name: Class editor
+    description: Create and change class definitions; saves the way the classic admin does. Needs the `classes` permission.
+  - name: Classification stores
+    description: Stores, keys, groups and collections of the classification store. Needs the `classificationstore` permission.
+  - name: Asset library
+    description: Digital asset management. Needs the `assets` permission; each action also needs the asset workspace right (list, view, create, rename, settings, publish, delete).
+
+paths:
+  /auth/login:
+    post:
+      tags: [Account]
+      summary: Sign in. Errors are generic, so they don't reveal which users exist
+      security: []
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+                remember: { type: boolean, description: Sets a remember-me cookie }
+                redirect: { type: string, description: Workspace path to return to }
+      responses:
+        '200':
+          description: Signed in (`redirect`), or a TOTP code is needed (`twoFactor`); post it as `_auth_code` to `{base}/login/2fa-check`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  redirect: { type: string }
+                  twoFactor: { type: boolean }
+        '401': { $ref: '#/components/responses/AuthError' }
+        '403': { $ref: '#/components/responses/AuthError' }
+        '429': { $ref: '#/components/responses/AuthError' }
+
+  /auth/forgot:
+    post:
+      tags: [Account]
+      summary: Mail a password reset link. Answers the same whether the user exists or not
+      security: []
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '403': { $ref: '#/components/responses/AuthError' }
+        '429': { $ref: '#/components/responses/AuthError' }
+
+  /auth/reset/{token}:
+    get:
+      tags: [Account]
+      summary: Whether a reset link still works, and the password policy
+      security: []
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid: { type: boolean }
+                  policy: { $ref: '#/components/schemas/PasswordPolicy' }
+
+  /auth/reset:
+    post:
+      tags: [Account]
+      summary: Set a new password with a reset link. A link works once
+      security: []
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '400': { $ref: '#/components/responses/AuthError' }
+        '403': { $ref: '#/components/responses/AuthError' }
+        '422': { $ref: '#/components/responses/PolicyError' }
+
+  /auth/password:
+    post:
+      tags: [Account]
+      summary: Change the signed-in user's password
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current, password]
+              properties:
+                current: { type: string }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/PolicyError' }
+
+  /search:
+    get:
+      tags: [Account]
+      summary: Ctrl+K search across classes (by each class's search fields), asset file names and document keys
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 200 } }
+        - { name: locale, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Groups with matches only; objects are grouped per class
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, title, total, items]
+                      properties:
+                        kind: { type: string, enum: [objects, assets, documents] }
+                        class: { type: string, description: 'Class name, for object groups' }
+                        title: { type: string }
+                        total: { type: integer, description: 'All matches; items holds the first few' }
+                        items:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, title, path]
+                            properties:
+                              id: { type: integer }
+                              title: { type: string }
+                              sub: { type: [string, 'null'] }
+                              path: { type: string }
+                              url: { type: string, description: Public URL of an asset or document }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /menu:
+    get:
+      tags: [Account]
+      summary: Sidebar sections and entries the user may open, from every registered menu provider
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sections:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, examples: [overview, products, integrations, administration, configuration] }
+                        items:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, label]
+                            properties:
+                              id: { type: string }
+                              label: { type: string, description: UI message key or plain text }
+                              path: { type: string, description: Path inside the workspace }
+                              href: { type: string, description: Any other URL }
+                              icon: { type: string, description: Built-in icon name or image URL }
+                              count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /preferences:
+    get:
+      tags: [Account]
+      summary: The user's workspace preferences
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  preferences: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /preferences/{name}:
+    put:
+      tags: [Account]
+      summary: Save one preference; null removes it
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, enum: [sidebar, lastPath, uiLanguage] } }
+        - { $ref: '#/components/parameters/csrf' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value: { description: "sidebar: expanded or collapsed; lastPath: a workspace path; uiLanguage: e.g. de" }
+      responses:
+        '200': { description: Saved }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /classes:
+    get:
+      tags: [Classes]
+      summary: Classes the workspace can show, with object counts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classes:
+                    type: array
+                    items: { $ref: '#/components/schemas/ClassSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /classes/{class}/schema:
+    get:
+      tags: [Classes]
+      summary: Normalised schema of a class and its workspace configuration
+      parameters: [{ $ref: '#/components/parameters/class' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  schema: { $ref: '#/components/schemas/ClassSchema' }
+                  config: { $ref: '#/components/schemas/ClassConfig' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /classes/{class}/config:
+    put:
+      tags: [Classes]
+      summary: Save the grid, filter, search and detail configuration
+      description: Needs the `catlyn_workspace_configure_classes` permission. Unknown fields and widgets are dropped.
+      parameters: [{ $ref: '#/components/parameters/class' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClassConfig' }
+      responses:
+        '200': { $ref: '#/components/responses/Config' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Classes]
+      summary: Reset the configuration to the generated default
+      parameters: [{ $ref: '#/components/parameters/class' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { $ref: '#/components/responses/Config' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /classes/{class}/objects:
+    get:
+      tags: [Objects]
+      summary: One grid page
+      description: |
+        Only objects the user may view are listed (path workspaces, like the admin tree).
+        `filters` is a JSON object keyed by field name, system field (`@published`, ...) or
+        nested path inside a brick, field collection or classification store
+        (`specs.Battery.capacity`, `attributes.12`); see the schema's `filterFields`.
+      parameters:
+        - { $ref: '#/components/parameters/class' }
+        - { $ref: '#/components/parameters/locale' }
+        - { $ref: '#/components/parameters/channel' }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
+        - name: sort
+          in: query
+          description: Field name, `-` in front for descending
+          schema: { type: string, examples: ['-@modificationDate'] }
+        - name: fields
+          in: query
+          description: Comma-separated columns; defaults to the configured ones
+          schema: { type: string }
+        - name: filters
+          in: query
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Filters' }
+        - { name: q, in: query, description: "Quick search over the configured search fields", schema: { type: string, maxLength: 200 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListingResult' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Objects]
+      summary: Create an object
+      description: Needs the create right on the parent folder.
+      parameters: [{ $ref: '#/components/parameters/class' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key: { type: string }
+                parentId: { type: integer, description: "Defaults to the class's usual folder" }
+                locale: { type: string }
+                layout: { type: string, description: "Custom layout id" }
+                values: { $ref: '#/components/schemas/Values' }
+                note: { type: string, description: "Version note" }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /classes/{class}/new:
+    get:
+      tags: [Objects]
+      summary: Blank form for a new object
+      parameters:
+        - { $ref: '#/components/parameters/class' }
+        - { $ref: '#/components/parameters/locale' }
+        - { name: parentId, in: query, schema: { type: integer } }
+        - { name: layout, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /objects/{id}:
+    get:
+      tags: [Objects]
+      summary: Detail payload with layout, field access and values
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+        - { $ref: '#/components/parameters/locale' }
+        - { name: layout, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Objects]
+      summary: Save changed fields
+      description: |
+        Only the fields sent are written. Fields the user may not edit (read-only, language
+        permissions, unsupported types) are refused with 422. Send the `modificationDate`
+        you loaded to get a 409 instead of overwriting someone else's save.
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                values: { $ref: '#/components/schemas/Values' }
+                locale: { type: string }
+                layout: { type: string }
+                published: { type: boolean, description: "Needs the publish or unpublish right" }
+                modificationDate: { type: integer }
+                note: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Changed by someone else since it was loaded
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Error' }
+                  - { type: object, properties: { modificationDate: { type: integer } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /objects/{id}/completeness:
+    get:
+      tags: [Completeness]
+      summary: Stored scores of one object per channel and locale
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  channels: { type: array, items: { $ref: '#/components/schemas/Channel' } }
+                  scores: { type: array, items: { $ref: '#/components/schemas/Score' } }
+                  hasRules: { type: boolean }
+
+  /objects/{id}/workflow:
+    get:
+      tags: [History]
+      summary: Workflows of the object, current places and available transitions
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Workflows' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /objects/{id}/workflow/{workflow}/{transition}:
+    post:
+      tags: [History]
+      summary: Apply a transition
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+        - { name: workflow, in: path, required: true, schema: { type: string } }
+        - { name: transition, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/csrf' }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { note: { type: string } } }
+      responses:
+        '200': { $ref: '#/components/responses/Workflows' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /objects/{id}/versions:
+    get:
+      tags: [History]
+      summary: Version list
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versions: { type: array, items: { type: object, additionalProperties: true } }
+                  current: { type: integer }
+
+  /objects/{id}/versions/diff:
+    get:
+      tags: [History]
+      summary: Field changes between two versions
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+        - { name: from, in: query, required: true, schema: { type: integer } }
+        - { name: to, in: query, description: "Defaults to the current state", schema: { type: integer } }
+        - { $ref: '#/components/parameters/locale' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        field: { type: string }
+                        locale: { type: [string, 'null'] }
+                        from: {}
+                        to: {}
+
+  /classes/{class}/workflows:
+    get:
+      tags: [History]
+      summary: Workflows that apply to a class, with places and colours
+      parameters: [{ $ref: '#/components/parameters/class' }]
+      responses:
+        '200': { $ref: '#/components/responses/Workflows' }
+
+  /classes/{class}/views:
+    get:
+      tags: [Views]
+      summary: Saved views the user can see
+      parameters: [{ $ref: '#/components/parameters/class' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  views: { type: array, items: { $ref: '#/components/schemas/View' } }
+                  defaultViewId: { type: [integer, 'null'] }
+    post:
+      tags: [Views]
+      summary: Save the current grid state as a view
+      description: Sharing with roles or making it the class default needs `catlyn_workspace_manage_shared_views`.
+      parameters: [{ $ref: '#/components/parameters/class' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ViewInput' }
+      responses:
+        '201': { $ref: '#/components/responses/View' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /classes/{class}/views/default:
+    put:
+      tags: [Views]
+      summary: Pick the user's own default view (null for the class default)
+      parameters: [{ $ref: '#/components/parameters/class' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { viewId: { type: [integer, 'null'] } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { userDefault: { type: [integer, 'null'] } } }
+
+  /views/{id}:
+    put:
+      tags: [Views]
+      summary: Rename, change or reshare a view
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ViewInput' }
+      responses:
+        '200': { $ref: '#/components/responses/View' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Views]
+      summary: Delete a view
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { deleted: { type: integer } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /classes/{class}/jobs:
+    post:
+      tags: [Jobs]
+      summary: Start a background job on a selection
+      description: |
+        Types: `bulk_edit`, `publish`, `transition` (need `catlyn_workspace_bulk_edit`) and
+        `export` (needs `catlyn_workspace_export`). At most 50,000 objects per job.
+      parameters: [{ $ref: '#/components/parameters/class' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, selection]
+              properties:
+                type: { type: string, enum: [bulk_edit, publish, transition, export] }
+                selection:
+                  description: Either ids, or all objects matching a grid state
+                  oneOf:
+                    - type: object
+                      required: [ids]
+                      properties: { ids: { type: array, items: { type: integer } } }
+                    - type: object
+                      required: [all]
+                      properties:
+                        all: { const: true }
+                        filters: { $ref: '#/components/schemas/Filters' }
+                        q: { type: string }
+                        sort: { type: string }
+                        locale: { type: string }
+                        channel: { type: string }
+                options:
+                  description: Depends on the type
+                  oneOf:
+                    - title: bulk_edit
+                      type: object
+                      properties:
+                        changes:
+                          type: array
+                          items:
+                            type: object
+                            required: [field]
+                            properties:
+                              field: { type: string }
+                              mode: { type: string, enum: [set, add, remove, clear], default: set }
+                              value: {}
+                        note: { type: string }
+                    - title: publish
+                      type: object
+                      properties: { published: { type: boolean, default: true } }
+                    - title: transition
+                      type: object
+                      required: [workflow, transition]
+                      properties: { workflow: { type: string }, transition: { type: string }, note: { type: string } }
+                    - title: export
+                      type: object
+                      properties:
+                        format: { type: string, enum: [csv, xlsx], default: csv }
+                        fields: { type: array, items: { type: string } }
+      responses:
+        '202': { $ref: '#/components/responses/Job' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /jobs:
+    get:
+      tags: [Jobs]
+      summary: The user's recent jobs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { jobs: { type: array, items: { $ref: '#/components/schemas/Job' } } } }
+
+  /jobs/{id}:
+    get:
+      tags: [Jobs]
+      summary: One of the user's jobs
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Job' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /jobs/{id}/cancel:
+    post:
+      tags: [Jobs]
+      summary: Stop a queued or running job after the current object
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { $ref: '#/components/responses/Job' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /jobs/{id}/download:
+    get:
+      tags: [Jobs]
+      summary: File of a finished export
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200':
+          description: The file
+          content:
+            text/csv: { schema: { type: string } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /channels:
+    get:
+      tags: [Completeness]
+      summary: Output channels
+      responses:
+        '200': { $ref: '#/components/responses/Channels' }
+    put:
+      tags: [Completeness]
+      summary: Replace all channels
+      description: Needs `catlyn_workspace_configure_classes`. Scores and rules of removed channels go too.
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                channels: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Channel' } }
+      responses:
+        '200': { $ref: '#/components/responses/Channels' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /classes/{class}/completeness:
+    get:
+      tags: [Completeness]
+      summary: Required fields per channel and locale
+      parameters: [{ $ref: '#/components/parameters/class' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules: { type: array, items: { $ref: '#/components/schemas/Rule' } }
+                  channels: { type: array, items: { $ref: '#/components/schemas/Channel' } }
+    put:
+      tags: [Completeness]
+      summary: Replace the rules of a class
+      description: |
+        Needs `catlyn_workspace_configure_classes`. Scores are rebuilt right away for small classes,
+        otherwise run `bin/console catlyn:workspace:completeness`.
+      parameters: [{ $ref: '#/components/parameters/class' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rules: { type: array, items: { $ref: '#/components/schemas/Rule' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules: { type: array, items: { $ref: '#/components/schemas/Rule' } }
+                  channels: { type: array, items: { $ref: '#/components/schemas/Channel' } }
+                  rebuilt: { type: [integer, 'null'], description: "Objects rescored, null when too many to do inline" }
+                  pending: { type: integer, description: "Objects still to score with the command" }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: The user's dashboard and the widget types on offer
+      responses:
+        '200': { $ref: '#/components/responses/Dashboard' }
+    put:
+      tags: [Dashboard]
+      summary: Save the user's widgets
+      description: Unknown widget types are dropped; sizes are clamped to 1–3.
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [widgets]
+              properties:
+                widgets: { type: array, items: { $ref: '#/components/schemas/Widget' } }
+      responses:
+        '200': { $ref: '#/components/responses/Dashboard' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Dashboard]
+      summary: Back to the default dashboard
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { $ref: '#/components/responses/Dashboard' }
+
+  /dashboard/widgets/{type}:
+    get:
+      tags: [Dashboard]
+      summary: Data of one widget
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string, examples: [totals, new_per_day, quality, recent, workflow, source] } }
+        - { name: class, in: query, description: "Required for class-bound widgets", schema: { type: string } }
+        - { name: range, in: query, schema: { type: string, enum: [today, 7d, 30d, 90d, all, custom], default: 30d } }
+        - { name: from, in: query, description: "Y-m-d, for range=custom", schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { $ref: '#/components/parameters/locale' }
+        - { $ref: '#/components/parameters/channel' }
+        - name: options
+          in: query
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Widget-specific data plus the resolved range
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  range: { type: object, properties: { from: { type: [integer, 'null'] }, to: { type: [integer, 'null'] } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /assets:
+    get:
+      tags: [Lookups]
+      summary: Search assets for image and relation pickers
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string, examples: [image] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { assets: { type: array, items: { $ref: '#/components/schemas/Asset' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Lookups]
+      summary: Upload a file into the configured upload folder
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { asset: { $ref: '#/components/schemas/Asset' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /classes/{class}/relation-options:
+    get:
+      tags: [Lookups]
+      summary: Candidates for a relation field (search) or labels for chosen ids
+      parameters:
+        - { $ref: '#/components/parameters/class' }
+        - { name: field, in: query, required: true, description: "Field name or path inside a container", schema: { type: string } }
+        - { $ref: '#/components/parameters/locale' }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: ids, in: query, description: "Comma-separated ids; when set, q is ignored", schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  options:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        label: { type: string }
+                        path: { type: string }
+                        depth: { type: integer }
+
+  /classes/{class}/classificationstore/{field}/groups/{group}:
+    get:
+      tags: [Lookups]
+      summary: Keys of a classification store group, for adding it in the editor
+      parameters:
+        - { $ref: '#/components/parameters/class' }
+        - { name: field, in: path, required: true, schema: { type: string } }
+        - { name: group, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/locale' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { group: { type: object, additionalProperties: true } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /folders:
+    get:
+      tags: [Lookups]
+      summary: Object folders the user may create in
+      parameters: [{ name: q, in: query, schema: { type: string } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  folders: { type: array, items: { type: object, properties: { id: { type: integer }, path: { type: string } } } }
+
+  /users:
+    get:
+      tags: [Lookups]
+      summary: Active users, for the "modified by" filter
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { users: { type: array, items: { $ref: '#/components/schemas/NamedId' } } } }
+
+  /roles:
+    get:
+      tags: [Lookups]
+      summary: Roles, for sharing views
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { roles: { type: array, items: { $ref: '#/components/schemas/NamedId' } } } }
+
+  /access/meta:
+    get:
+      tags: [Access]
+      summary: Options for the user and role screens
+      description: "Permission catalogue, roles, languages, classes, custom layouts, document types, perspectives and the password policy. Needs the `users` permission, like everything under /access."
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  permissions: { type: array, items: { $ref: '#/components/schemas/PermissionDefinition' } }
+                  roles: { type: array, items: { $ref: '#/components/schemas/NamedId' } }
+                  languages: { type: array, items: { type: string } }
+                  uiLanguages: { type: array, items: { type: string } }
+                  classes: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, title: { type: string } } } }
+                  layouts: { type: array, items: { type: object, properties: { id: { type: string, description: "classId_layoutId" }, classId: { type: string }, name: { type: string } } } }
+                  docTypes: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+                  perspectives: { type: array, items: { type: string } }
+                  passwordPolicy: { $ref: '#/components/schemas/PasswordPolicy' }
+                  actor: { type: object, properties: { id: { type: integer }, admin: { type: boolean } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /access/users:
+    get:
+      tags: [Access]
+      summary: Users
+      parameters:
+        - { name: q, in: query, description: "Matches username, name and email", schema: { type: string } }
+        - { name: role, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [all, active, inactive] } }
+        - { name: kind, in: query, description: Admins only or non-admins only, schema: { type: string, enum: [all, admin, user] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { users: { type: array, items: { $ref: '#/components/schemas/UserSummary' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Access]
+      summary: Create a user
+      description: "With `invite` and an email address, the user gets a link to set a password. Only administrators can create administrators, and nobody can grant rights they do not have."
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/UserInput' }
+                - { type: object, required: [username], properties: { username: { type: string }, invite: { type: boolean } } }
+      responses:
+        '201': { $ref: '#/components/responses/AccessUser' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /access/users/{id}:
+    get:
+      tags: [Access]
+      summary: A user with all their rights
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { $ref: '#/components/responses/AccessUser' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Access]
+      summary: Change a user
+      description: "Only the keys sent change. `permissions` and each `workspaces` type replace the whole list."
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/UserInput' } } }
+      responses:
+        '200': { $ref: '#/components/responses/AccessUser' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Access]
+      summary: Delete a user
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /access/users/{id}/reset-password:
+    post:
+      tags: [Access]
+      summary: Reset a user's password
+      description: "`email` sends a one-time reset link. `temporary` sets a random password and returns it once."
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { mode: { type: string, enum: [email, temporary] } } } } }
+      responses:
+        '200':
+          description: Done
+          content: { application/json: { schema: { type: object, properties: { sent: { type: boolean }, password: { type: string } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /access/users/{id}/reset-2fa:
+    post:
+      tags: [Access]
+      summary: Reset two-factor authentication
+      description: The user sets it up again at the next sign-in.
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { $ref: '#/components/responses/AccessUser' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /access/users/{id}/avatar:
+    get:
+      tags: [Access]
+      summary: The user's picture, 96 px PNG
+      description: Managers see every picture; other users only their own.
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: PNG image, content: { image/png: { schema: { type: string, format: binary } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Access]
+      summary: Upload a picture
+      description: PNG, JPEG, GIF or WebP, at most 2 MB. Stored where the classic admin keeps it.
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        '200': { $ref: '#/components/responses/AccessUser' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Access]
+      summary: Remove the picture
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { $ref: '#/components/responses/AccessUser' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /access/users/{id}/effective:
+    get:
+      tags: [Access]
+      summary: Rights after merging the user's own and their roles'
+      description: "Each permission and workspace row says where it comes from: `user` or a role name."
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  admin: { type: boolean }
+                  permissions: { type: array, items: { type: object, properties: { key: { type: string }, source: { type: array, items: { type: string } } } } }
+                  workspaces: { $ref: '#/components/schemas/Workspaces' }
+                  classes: { type: array, items: { type: string } }
+                  docTypes: { type: array, items: { type: string } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /access/roles:
+    get:
+      tags: [Access]
+      summary: Roles with user and permission counts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { roles: { type: array, items: { $ref: '#/components/schemas/RoleSummary' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Access]
+      summary: Create a role, or duplicate one with copyFrom
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: '#/components/schemas/RoleInput' }
+                - { type: object, required: [name], properties: { copyFrom: { type: integer } } }
+      responses:
+        '201': { $ref: '#/components/responses/AccessRole' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /access/roles/{id}:
+    get:
+      tags: [Access]
+      summary: A role with all its rights
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { $ref: '#/components/responses/AccessRole' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Access]
+      summary: Change a role
+      description: "Locked roles can only be changed by administrators, and only they can lock or unlock."
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RoleInput' } } }
+      responses:
+        '200': { $ref: '#/components/responses/AccessRole' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Access]
+      summary: Delete a role
+      description: Users who had it lose it.
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /access/elements:
+    get:
+      tags: [Access]
+      summary: Paths for the workspace picker
+      description: Folders first, at most 20, only elements the signed-in user can list.
+      parameters:
+        - { name: type, in: query, required: true, schema: { type: string, enum: [object, asset, document] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { elements: { type: array, items: { type: object, properties: { id: { type: integer }, path: { type: string }, type: { type: string } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /access/audit:
+    get:
+      tags: [Access]
+      summary: Changes to users and roles, newest first
+      parameters:
+        - { name: type, in: query, schema: { type: string, enum: [user, role] } }
+        - { name: id, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 500 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        date: { type: string, format: date-time }
+                        user: { $ref: '#/components/schemas/NamedId' }
+                        action: { type: string, enum: [create, update, delete, reset_password, reset_2fa] }
+                        target: { type: object, properties: { type: { type: string }, id: { type: integer }, name: { type: string } } }
+                        changes: { type: object, additionalProperties: true, description: "key: [before, after]" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /class-editor/types:
+    get:
+      tags: [Class editor]
+      summary: Data and layout types, with the settings a new node starts with
+      responses:
+        '200':
+          description: Types and classes (for relation settings)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind: { type: string, enum: [data, layout] }
+                        type: { type: string, examples: [input, panel] }
+                        group: { type: string, examples: [text, relation, layout] }
+                        container: { type: boolean }
+                        defaults: { type: object, additionalProperties: true }
+                        icon: { type: [string, 'null'], description: The type's icon in the classic class editor }
+                  classes: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+                  encryption: { type: boolean, description: Whether the database can encrypt class tables }
+                  choices:
+                    type: object
+                    description: What units, allowed types and option set settings pick from
+                    properties:
+                      units: { $ref: '#/components/schemas/Choices' }
+                      fieldcollections: { $ref: '#/components/schemas/Choices' }
+                      objectbricks: { $ref: '#/components/schemas/Choices' }
+                      selectOptions: { $ref: '#/components/schemas/Choices' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /class-editor/classes:
+    get:
+      tags: [Class editor]
+      summary: All classes with field and object counts
+      responses:
+        '200':
+          description: Classes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        title: { type: string }
+                        group: { type: string }
+                        icon: { type: [string, 'null'] }
+                        fields: { type: integer }
+                        objects: { type: integer }
+                        modificationDate: { type: integer }
+                        writable: { type: boolean }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Class editor]
+      summary: Create a class, empty or from an export file
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                title: { type: string, description: Overrides the file's title }
+                id: { type: string, description: Defaults to the next number }
+                document: { type: object, description: 'A class export file; nothing is kept if it is invalid' }
+      responses:
+        '201': { $ref: '#/components/responses/ClassEditorClass' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/deleted:
+    get:
+      tags: [Class editor]
+      summary: Deleted classes that can be restored from their last backup
+      responses:
+        '200':
+          description: The latest backup of each deleted class whose name is free
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer, description: Backup id }
+                        classId: { type: string }
+                        name: { type: string }
+                        date: { type: integer }
+                        user: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /class-editor/deleted/{backup}/restore:
+    post:
+      tags: [Class editor]
+      summary: Build a deleted class again from its backup
+      description: Keeps the old id when it is free, otherwise takes the next number.
+      parameters:
+        - { name: backup, in: path, required: true, schema: { type: integer } }
+        - { $ref: '#/components/parameters/csrf' }
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string, description: 'Another name, if the old one is taken' } } }
+      responses:
+        '201': { $ref: '#/components/responses/ClassEditorClass' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/classes/{id}:
+    get:
+      tags: [Class editor]
+      summary: A class as an editable document
+      parameters: [{ $ref: '#/components/parameters/classId' }]
+      responses:
+        '200': { $ref: '#/components/responses/ClassEditorClass' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Class editor]
+      summary: Save a class
+      description: |
+        Validates, takes a backup and saves through ClassDefinition::save(), which writes the PHP
+        class and changes the tables. Fields listed in the diff's `dataLoss` (removed, renamed or
+        retyped) must be repeated in `confirm`. A `modificationDate` older than the saved one is refused.
+      parameters: [{ $ref: '#/components/parameters/classId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document: { $ref: '#/components/schemas/ClassDocument' }
+                renames: { type: object, additionalProperties: { type: string }, description: "new field name: old name" }
+                confirm: { type: array, items: { type: string } }
+                reason: { type: string, enum: [save, import, restore] }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  diff: { $ref: '#/components/schemas/ClassDiff' }
+                  class: { $ref: '#/components/schemas/ClassEditorClass' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Class editor]
+      summary: Delete a class and all its objects
+      description: A backup is kept.
+      parameters: [{ $ref: '#/components/parameters/classId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: string, description: The class name } } } } }
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/classes/{id}/plan:
+    post:
+      tags: [Class editor]
+      summary: Validate a draft and list what saving it would change
+      parameters: [{ $ref: '#/components/parameters/classId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document: { $ref: '#/components/schemas/ClassDocument' }
+                renames: { type: object, additionalProperties: { type: string } }
+      responses:
+        '200': { description: The changes, content: { application/json: { schema: { type: object, properties: { diff: { $ref: '#/components/schemas/ClassDiff' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/classes/{id}/preview:
+    post:
+      tags: [Class editor]
+      summary: Schema of an unsaved draft, for the live preview
+      parameters: [{ $ref: '#/components/parameters/classId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [document], properties: { document: { $ref: '#/components/schemas/ClassDocument' } } } } }
+      responses:
+        '200': { description: 'Same shape as GET /classes/{class}/schema', content: { application/json: { schema: { type: object, properties: { schema: { type: object, additionalProperties: true } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/classes/{id}/export:
+    get:
+      tags: [Class editor]
+      summary: Download the classic export JSON
+      parameters: [{ $ref: '#/components/parameters/classId' }]
+      responses:
+        '200': { description: The file, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /class-editor/{kind}:
+    get:
+      tags: [Class editor]
+      summary: Field collections or object bricks. Needs Catlyn's permission of the same name
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string, enum: [fieldcollections, objectbricks] } }]
+      responses:
+        '200':
+          description: Definitions; for object bricks also the class fields that can hold bricks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  definitions: { type: array, items: { $ref: '#/components/schemas/DefinitionSummary' } }
+                  targets:
+                    type: array
+                    items: { type: object, properties: { classname: { type: string }, fields: { type: array, items: { type: string } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Class editor]
+      summary: Create a field collection or object brick, empty or from an export file
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string, enum: [fieldcollections, objectbricks] } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key: { type: string }
+                title: { type: string, description: Overrides the file's title }
+                group: { type: string, description: Overrides the file's group }
+                document: { type: object, description: 'An export file; nothing is kept if it is invalid' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { definition: { $ref: '#/components/schemas/Definition' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/{kind}/{key}:
+    get:
+      tags: [Class editor]
+      summary: One definition with its layout tree and where it is used
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string, enum: [fieldcollections, objectbricks] } }, { name: key, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { definition: { $ref: '#/components/schemas/Definition' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Class editor]
+      summary: Save a definition. Removed fields lose their values, so they must be listed in `confirm`
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string, enum: [fieldcollections, objectbricks] } }, { name: key, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document: { $ref: '#/components/schemas/DefinitionDocument' }
+                confirm: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  removed: { type: array, items: { type: string } }
+                  definition: { $ref: '#/components/schemas/Definition' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Class editor]
+      summary: Delete a definition and its stored values; `confirm` repeats the key
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string, enum: [fieldcollections, objectbricks] } }, { name: key, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirm], properties: { confirm: { type: string } } }
+      responses:
+        '200': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/{kind}/{key}/export:
+    get:
+      tags: [Class editor]
+      summary: Download the classic export JSON
+      parameters: [{ name: kind, in: path, required: true, schema: { type: string, enum: [fieldcollections, objectbricks] } }, { name: key, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: The file, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /class-editor/stores:
+    get:
+      tags: [Classification stores]
+      summary: Classification stores with key, group and collection counts. Needs `classificationstore`
+      parameters: []
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Classification stores]
+      summary: Create a store
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, description: { type: string } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/stores/{id}:
+    put:
+      tags: [Classification stores]
+      summary: Rename a store or change its description
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, description: { type: string } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Classification stores]
+      summary: Delete a store with its keys, groups, collections and stored values
+      description: Refused (422) while a class, brick or field collection has a field on the store.
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirm], properties: { confirm: { type: string, description: The store name } } }
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: integer } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/stores/{id}/keys:
+    get:
+      tags: [Classification stores]
+      summary: Keys of a store, by name; `disabled=1` includes disabled keys
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: q, in: query, schema: { type: string } }, { name: disabled, in: query, schema: { type: boolean } }, { name: offset, in: query, schema: { type: integer } }, { name: limit, in: query, schema: { type: integer, maximum: 200 } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Classification stores]
+      summary: Create a key of a type a classification store allows
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, type: { type: string } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/stores/{id}/keys/{key}:
+    get:
+      tags: [Classification stores]
+      summary: One key with its field definition and groups
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: key, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Classification stores]
+      summary: Save a key's description, enabled flag and field definition
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: key, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { description: { type: string }, enabled: { type: boolean }, definition: { type: object, additionalProperties: true } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Classification stores]
+      summary: Delete a key, its place in groups and every value objects hold for it
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: key, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [confirm], properties: { confirm: { type: string, description: The key name } } }
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: integer }, values: { type: integer, description: Stored values removed } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/stores/{id}/groups:
+    get:
+      tags: [Classification stores]
+      summary: Groups of a store with key counts
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Classification stores]
+      summary: Create a group
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, description: { type: string } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/stores/{id}/groups/{group}:
+    get:
+      tags: [Classification stores]
+      summary: One group with its keys in order
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: group, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Classification stores]
+      summary: Save a group; `keys` replaces its keys in this order
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: group, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string }, description: { type: string }, keys: { type: array, items: { type: object, properties: { id: { type: integer }, mandatory: { type: boolean } } } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Classification stores]
+      summary: Delete a group
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: group, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /class-editor/stores/{id}/collections:
+    get:
+      tags: [Classification stores]
+      summary: Collections of a store with group counts
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Classification stores]
+      summary: Create a collection
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string }, description: { type: string } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/stores/{id}/collections/{collection}:
+    get:
+      tags: [Classification stores]
+      summary: One collection with its groups in order
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: collection, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Classification stores]
+      summary: Save a collection; `groups` replaces its groups in this order
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: collection, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string }, description: { type: string }, groups: { type: array, items: { type: integer } } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Classification stores]
+      summary: Delete a collection
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer }, description: Store id }, { name: collection, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /class-editor/selectoptions:
+    get:
+      tags: [Class editor]
+      summary: >-
+        Select options with their enum name, option count and the fields that use them, plus the options provider
+        class a select field names to use a set. Needs `selectoptions`, `classes`, `fieldcollections`, `objectbricks`
+        or `classificationstore`, so every definition editor can offer the sets
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  provider: { type: string }
+                  selectOptions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        group: { type: string }
+                        enumName: { type: string }
+                        options: { type: integer }
+                        writable: { type: boolean }
+                        usage:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              kind: { type: string, enum: [class, fieldcollection, objectbrick, classificationstore] }
+                              class: { type: string }
+                              field: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Class editor]
+      summary: Create empty select options; the ID becomes the PHP enum name
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [id], properties: { id: { type: string }, group: { type: string } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/selectoptions/{id}:
+    get:
+      tags: [Class editor]
+      summary: One set of select options with its usage. Needs `selectoptions`
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Class editor]
+      summary: Save the options in order, with group, traits and interfaces
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                group: { type: string }
+                useTraits: { type: string }
+                implementsInterfaces: { type: string }
+                options: { type: array, items: { type: object, properties: { value: { type: string }, label: { type: string }, name: { type: string } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Class editor]
+      summary: Delete select options no class field uses any more
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: Deleted }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/classes/{id}/backups:
+    get:
+      tags: [Class editor]
+      summary: Backups taken before each change, newest first
+      parameters: [{ $ref: '#/components/parameters/classId' }]
+      responses:
+        '200':
+          description: Backups
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backups:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        date: { type: string, format: date-time }
+                        user: { type: [string, 'null'] }
+                        reason: { type: string, enum: [save, import, restore, delete] }
+                        name: { type: string }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /class-editor/classes/{id}/backups/{backup}:
+    get:
+      tags: [Class editor]
+      summary: One backup as a document, to load into the editor
+      parameters:
+        - { $ref: '#/components/parameters/classId' }
+        - { name: backup, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: The document, content: { application/json: { schema: { type: object, properties: { document: { $ref: '#/components/schemas/ClassDocument' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /class-editor/icons:
+    get:
+      tags: [Class editor]
+      summary: Icons of the classic admin, by set, for classes, panels and tabs
+      responses:
+        '200':
+          description: Icon sets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sets:
+                    type: array
+                    items: { type: object, properties: { set: { type: string, enum: [color, object, material] }, icons: { type: array, items: { type: string, description: Public URL path } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /class-editor/classes/{id}/layouts:
+    get:
+      tags: [Class editor]
+      summary: Custom layouts of the class
+      parameters: [{ $ref: '#/components/parameters/classId' }]
+      responses:
+        '200': { description: Layouts, content: { application/json: { schema: { type: object, properties: { layouts: { type: array, items: { $ref: '#/components/schemas/CustomLayoutSummary' } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Class editor]
+      summary: Create a custom layout as a copy of the class layout or of another custom layout
+      parameters: [{ $ref: '#/components/parameters/classId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                id: { type: string, description: Identifier; made from the name when left out }
+                from: { type: string, description: "Layout to copy: `0` or nothing for the class layout, else a custom layout id" }
+      responses:
+        '201': { $ref: '#/components/responses/CustomLayout' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /class-editor/classes/{id}/layouts/{layout}:
+    get:
+      tags: [Class editor]
+      summary: One custom layout with its tree
+      parameters: [{ $ref: '#/components/parameters/classId' }, { name: layout, in: path, required: true, schema: { type: string }, description: Custom layout id }]
+      responses:
+        '200': { $ref: '#/components/responses/CustomLayout' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Class editor]
+      summary: Change name, description, default flag or tree
+      parameters: [{ $ref: '#/components/parameters/classId' }, { name: layout, in: path, required: true, schema: { type: string }, description: Custom layout id }, { $ref: '#/components/parameters/csrf' }]
+      description: |
+        The tree may only hold fields of the class, each once and with its class type. Fields keep
+        their definition from the class; only `title`, `tooltip`, `noteditable`, `invisible`, `width`,
+        `height`, `labelWidth`, `labelAlign` and `style` are taken from the tree. Setting `default`
+        clears it on the other layouts of the class.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                default: { type: boolean }
+                modificationDate: { type: integer, description: The date read; a different one means someone else saved meanwhile }
+                layoutDefinitions: { type: object, additionalProperties: true }
+      responses:
+        '200': { $ref: '#/components/responses/CustomLayout' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Class editor]
+      summary: Delete a custom layout
+      parameters: [{ $ref: '#/components/parameters/classId' }, { name: layout, in: path, required: true, schema: { type: string }, description: Custom layout id }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /reports:
+    get:
+      tags: [Reports]
+      summary: Saved reports the user can open, and whether they may manage them
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reports: { type: array, items: { $ref: '#/components/schemas/ReportSummary' } }
+                  canManage: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Reports]
+      summary: Create a report. Needs `catlyn_workspace_manage_reports`
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { $ref: '#/components/requestBodies/Report' }
+      responses:
+        '201': { $ref: '#/components/responses/Report' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /reports/fields:
+    get:
+      tags: [Reports]
+      summary: For the report editor, every class with the fields reports can group by, sum, filter and show
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  classes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name: { type: string }
+                        title: { type: string }
+                        fields:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              name: { type: string }
+                              title: { type: string }
+                              kind: { type: string, enum: [text, options, number, bool, date, relation, relationOne, multi, image, gallery] }
+                              group: { type: boolean, description: Can be grouped by }
+                              metric: { type: boolean, description: Can be summed or averaged }
+                              operators: { type: array, items: { type: string } }
+                              options: { type: object, additionalProperties: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports/preview:
+    post:
+      tags: [Reports]
+      summary: Run a definition without saving it
+      parameters: [{ $ref: '#/components/parameters/csrf' }, { $ref: '#/components/parameters/locale' }]
+      requestBody: { $ref: '#/components/requestBodies/Report' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result: { $ref: '#/components/schemas/ReportResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /reports/{id}:
+    get:
+      tags: [Reports]
+      summary: One report definition
+      parameters: [{ $ref: '#/components/parameters/reportId' }]
+      responses:
+        '200': { $ref: '#/components/responses/Report' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Reports]
+      summary: Change a report. Needs `catlyn_workspace_manage_reports`
+      parameters: [{ $ref: '#/components/parameters/reportId' }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { $ref: '#/components/requestBodies/Report' }
+      responses:
+        '200': { $ref: '#/components/responses/Report' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Reports]
+      summary: Delete a report. Needs `catlyn_workspace_manage_reports`
+      parameters: [{ $ref: '#/components/parameters/reportId' }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reports/{id}/data:
+    get:
+      tags: [Reports]
+      summary: Run a report. Localized fields are read in `locale`
+      parameters: [{ $ref: '#/components/parameters/reportId' }, { $ref: '#/components/parameters/locale' }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report: { $ref: '#/components/schemas/Report' }
+                  result: { $ref: '#/components/schemas/ReportResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reports/{id}/export.csv:
+    get:
+      tags: [Reports]
+      summary: The report as CSV (UTF-8 with BOM; list reports up to 10,000 rows)
+      parameters: [{ $ref: '#/components/parameters/reportId' }, { $ref: '#/components/parameters/locale' }]
+      responses:
+        '200':
+          description: CSV file
+          content:
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /asset-library/folders:
+    get:
+      tags: [Asset library]
+      summary: Child folders of a folder the user may list
+      parameters: [{ name: parent, in: query, schema: { type: integer, default: 1 } }]
+      responses:
+        '200': { description: Folders, content: { application/json: { schema: { type: object, properties: { folders: { type: array, items: { $ref: '#/components/schemas/AssetFolder' } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Asset library]
+      summary: Create a folder
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { parentId: { type: integer, default: 1 }, name: { type: string } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { folder: { $ref: '#/components/schemas/AssetFolder' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/folders/{id}:
+    patch:
+      tags: [Asset library]
+      summary: Rename or move a folder
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string }, parentId: { type: integer } } } } } }
+      responses:
+        '200': { description: Changed, content: { application/json: { schema: { type: object, properties: { folder: { $ref: '#/components/schemas/AssetFolder' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Asset library]
+      summary: Delete a folder with everything in it
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: string, description: The folder name } } } } } }
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library:
+    get:
+      tags: [Asset library]
+      summary: One page of assets in a folder, or below it
+      parameters:
+        - { name: folder, in: query, schema: { type: integer, default: 1 } }
+        - { name: deep, in: query, description: Include subfolders; the default for the root, schema: { type: boolean } }
+        - { name: q, in: query, description: Part of the file name, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string, enum: [image, video, audio, document, text, archive, unknown] } }
+        - { name: sort, in: query, schema: { type: string, enum: [name, date, type], default: name } }
+        - { name: desc, in: query, schema: { type: boolean } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+        - { name: limit, in: query, schema: { type: integer, default: 60, maximum: 200 } }
+      responses:
+        '200':
+          description: Assets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assets: { type: array, items: { $ref: '#/components/schemas/AssetTile' } }
+                  total: { type: integer }
+                  folder: { type: object, properties: { id: { type: integer }, path: { type: string }, crumbs: { type: array, items: { type: object, properties: { id: { type: integer }, name: { type: string } } } } } }
+                  canUpload: { type: boolean }
+                  types: { type: array, items: { type: string } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /asset-library/upload:
+    post:
+      tags: [Asset library]
+      summary: Upload a file into a folder; a taken name gets a number
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary }, folderId: { type: integer, default: 1 } } }
+      responses:
+        '201': { description: Uploaded, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetTile' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/uploads:
+    post:
+      tags: [Asset library]
+      summary: Start an upload in parts, for large files
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name, size, folderId], properties: { name: { type: string }, size: { type: integer }, folderId: { type: integer } } }
+      responses:
+        '201': { description: Started, content: { application/json: { schema: { type: object, properties: { id: { type: string }, chunkSize: { type: integer } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/uploads/{upload}/{index}:
+    put:
+      tags: [Asset library]
+      summary: Send part {index} (from 0) as the raw body; parts go in order
+      parameters: [{ name: upload, in: path, required: true, schema: { type: string } }, { name: index, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+      responses:
+        '200': { description: Received, content: { application/json: { schema: { type: object, properties: { received: { type: integer }, size: { type: integer } } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/uploads/{upload}/complete:
+    post:
+      tags: [Asset library]
+      summary: Finish an upload; a file already in the library answers 409 unless duplicates is keep
+      parameters: [{ name: upload, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { duplicates: { type: string, enum: [ask, keep] } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetTile' } } } } } }
+        '409': { description: Already in the library, content: { application/json: { schema: { type: object, properties: { error: { type: string, enum: [duplicate] }, message: { type: string }, duplicates: { type: array, items: { $ref: '#/components/schemas/AssetTile' } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/uploads/{upload}:
+    delete:
+      tags: [Asset library]
+      summary: Cancel an upload
+      parameters: [{ name: upload, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: Cancelled, content: { application/json: { schema: { type: object, properties: { cancelled: { type: boolean } } } } } }
+
+  /asset-library/zip:
+    get:
+      tags: [Asset library]
+      summary: Several files in one ZIP
+      parameters: [{ name: ids, in: query, required: true, description: "Comma separated asset ids, at most 500", schema: { type: string } }]
+      responses:
+        '200': { description: The ZIP, content: { application/zip: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /asset-library/tags:
+    get:
+      tags: [Asset library]
+      summary: All tags and whether the user may assign or create them
+      responses:
+        '200': { description: Tags, content: { application/json: { schema: { type: object, properties: { tags: { type: array, items: { $ref: '#/components/schemas/AssetTag' } }, canAssign: { type: boolean }, canCreate: { type: boolean } } } } } }
+    post:
+      tags: [Asset library]
+      summary: Create a tag; a/b makes b under a
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { tag: { $ref: '#/components/schemas/AssetTag' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/{id}/versions/{versionId}/restore:
+    post:
+      tags: [Asset library]
+      summary: Put the asset back to an older version
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: versionId, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: The asset, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetDetail' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /asset-library/bulk:
+    post:
+      tags: [Asset library]
+      summary: Move, delete, tag or set metadata on many assets; reports what was refused
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, ids]
+              properties:
+                action: { type: string, enum: [move, delete, tag, metadata] }
+                ids: { type: array, items: { type: integer }, maxItems: 500 }
+                folderId: { type: integer, description: Target folder for move }
+                force: { type: boolean, description: Also delete assets still in use }
+                tagIds: { type: array, items: { type: integer }, description: Tags to add }
+                metadata: { $ref: '#/components/schemas/AssetMetadataInput' }
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  done: { type: integer }
+                  failed: { type: array, items: { type: object, properties: { id: { type: integer }, reason: { type: string, enum: [not_found, permission, in_use, refused] } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/{id}:
+    get:
+      tags: [Asset library]
+      summary: One asset with metadata, usage and rights
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: The asset, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetDetail' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Asset library]
+      summary: Rename, move or change metadata
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filename: { type: string }
+                parentId: { type: integer }
+                metadata: { $ref: '#/components/schemas/AssetMetadataInput' }
+                tags: { type: array, items: { type: integer }, description: "Tag ids, replacing the tags of the asset" }
+      responses:
+        '200': { description: The asset, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetDetail' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Asset library]
+      summary: Delete an asset; one in use needs force
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { force: { type: boolean } } } } } }
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        '409': { description: In use, content: { application/json: { schema: { type: object, properties: { error: { type: string, enum: [in_use] }, usage: { type: integer }, message: { type: string } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /asset-library/{id}/file:
+    post:
+      tags: [Asset library]
+      summary: Replace the file; the old one stays in the versions
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        '200': { description: The asset, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetDetail' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/{id}/download:
+    get:
+      tags: [Asset library]
+      summary: The file itself
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: inline, in: query, description: Show in the browser instead of saving, schema: { type: boolean } }]
+      responses:
+        '200': { description: The file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: PHPSESSID
+      description: The session cookie set by POST /auth/login
+
+  parameters:
+    reportId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z0-9-]+$' }
+    class:
+      name: class
+      in: path
+      required: true
+      description: Class name or id
+      schema: { type: string }
+    id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    classId:
+      name: id
+      in: path
+      required: true
+      description: Class id
+      schema: { type: string }
+    locale:
+      name: locale
+      in: query
+      description: Language for localized values
+      schema: { type: string, examples: [en, de] }
+    channel:
+      name: channel
+      in: query
+      description: Channel code for completeness; defaults to the first channel
+      schema: { type: string }
+    csrf:
+      name: x-catlyn-csrf-token
+      in: header
+      required: true
+      schema: { type: string }
+
+  requestBodies:
+    Report:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Report' }
+  responses:
+    Report:
+      description: The report as stored
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              report: { $ref: '#/components/schemas/Report' }
+    ClassEditorClass:
+      description: The class
+      content: { application/json: { schema: { type: object, properties: { class: { $ref: '#/components/schemas/ClassEditorClass' } } } } }
+    CustomLayout:
+      description: The custom layout
+      content: { application/json: { schema: { type: object, properties: { layout: { $ref: '#/components/schemas/CustomLayout' } } } } }
+    AuthOk:
+      description: Done
+      content: { application/json: { schema: { type: object, properties: { ok: { type: boolean } } } } }
+    AuthError:
+      description: "`invalid_credentials`, `no_access`, `too_many_attempts`, `csrf` or `invalid_token`"
+      content: { application/json: { schema: { type: object, properties: { error: { type: string } } } } }
+    PolicyError:
+      description: The password breaks the policy, or the current password is wrong
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string, enum: [policy, wrong_password] }
+              violations: { type: array, items: { type: string, enum: [min_length, uppercase, lowercase, digit, symbol, username] } }
+    Unauthorized:
+      description: Not logged in
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: Missing permission, object right or CSRF token
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: Unknown class, object, view or job
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    BadRequest:
+      description: Malformed body
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Invalid:
+      description: Validation failed
+      content: { application/json: { schema: { $ref: '#/components/schemas/ValidationError' } } }
+    Config:
+      description: The saved configuration
+      content:
+        application/json:
+          schema: { type: object, properties: { config: { $ref: '#/components/schemas/ClassConfig' } } }
+    Object:
+      description: Detail payload
+      content: { application/json: { schema: { $ref: '#/components/schemas/ObjectPayload' } } }
+    View:
+      description: The view
+      content:
+        application/json:
+          schema: { type: object, properties: { view: { $ref: '#/components/schemas/View' } } }
+    Job:
+      description: The job
+      content:
+        application/json:
+          schema: { type: object, properties: { job: { $ref: '#/components/schemas/Job' } } }
+    Channels:
+      description: All channels
+      content:
+        application/json:
+          schema: { type: object, properties: { channels: { type: array, items: { $ref: '#/components/schemas/Channel' } } } }
+    Workflows:
+      description: Workflow state
+      content:
+        application/json:
+          schema: { type: object, properties: { workflows: { type: array, items: { type: object, additionalProperties: true } } } }
+    Dashboard:
+      description: Layout of the user's dashboard
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              types:
+                type: array
+                description: Widget types on offer (GET only)
+                items:
+                  type: object
+                  properties:
+                    type: { type: string }
+                    class: { type: boolean, description: "false for widgets not bound to a class" }
+                    size: { type: integer }
+                    options: { type: object, additionalProperties: true }
+              widgets: { type: array, items: { $ref: '#/components/schemas/Widget' } }
+              custom: { type: boolean, description: "false while the default layout is shown" }
+
+    AccessUser:
+      description: The user
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user:
+                allOf:
+                  - { $ref: '#/components/schemas/UserSummary' }
+                  - { type: object, properties: { firstname: { type: string }, lastname: { type: string }, language: { type: string }, contentLanguages: { type: array, items: { type: string } }, twoFactorRequired: { type: boolean }, state: { $ref: '#/components/schemas/AccessState' } } }
+              invited: { type: boolean, description: "POST with invite only: whether the mail went out" }
+    AccessRole:
+      description: The role
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              role:
+                allOf:
+                  - { $ref: '#/components/schemas/RoleSummary' }
+                  - { type: object, properties: { state: { $ref: '#/components/schemas/AccessState' } } }
+
+  schemas:
+    Choices:
+      type: array
+      items: { type: object, properties: { id: { type: string }, label: { type: string } } }
+    ReportSummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        group: { type: string }
+        description: { type: string }
+        class: { type: string }
+        type: { type: string, enum: [grouped, list] }
+        chart: { type: string, enum: [bar, line, table] }
+    Report:
+      type: object
+      required: [name, class, type]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        group: { type: string }
+        description: { type: string }
+        class: { type: string }
+        type: { type: string, enum: [grouped, list] }
+        groupBy: { type: string, description: 'grouped: field to group by' }
+        bucket: { type: [string, 'null'], enum: [month, year, null], description: 'grouped by a date: month or year' }
+        metric: { type: string, enum: [count, sum, avg, min, max] }
+        metricField: { type: [string, 'null'], description: 'number field for sum, avg, min, max' }
+        chart: { type: string, enum: [bar, line, table] }
+        sort: { type: string, enum: [value, label] }
+        columns: { type: array, items: { type: string }, description: 'list: up to 12 fields' }
+        sortBy: { type: string }
+        sortDir: { type: string, enum: [asc, desc] }
+        limit: { type: integer, description: 'grouped: bars in the chart (3-100); list: rows (10-1000)' }
+        publishedOnly: { type: boolean }
+        includeVariants: { type: boolean }
+        conditions:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              op: { type: string, enum: [eq, neq, contains, gt, lt, before, after, has, true, false, empty, notEmpty] }
+              value: { type: [string, 'null'] }
+    ReportResult:
+      type: object
+      properties:
+        type: { type: string, enum: [grouped, list] }
+        total: { type: integer, description: Objects matching the conditions }
+        field: { type: object, description: 'grouped: the field grouped by (name, title, kind)' }
+        metric: { type: object }
+        groups: { type: integer }
+        columns: { type: array, items: { type: object } }
+        rows:
+          type: array
+          description: 'grouped: key, label, value; list: id, key, cells'
+          items: { type: object }
+    ClassDocument:
+      type: object
+      description: |
+        The classic class export JSON plus `id` and `name`. `layoutDefinitions` is the layout tree:
+        nodes with `datatype` (data or layout), `fieldtype`, `name`, their settings and `children`.
+      properties:
+        id: { type: string }
+        name: { type: string }
+        title: { type: string }
+        modificationDate: { type: integer }
+        layoutDefinitions: { type: object, additionalProperties: true }
+      additionalProperties: true
+    ClassEditorClass:
+      type: object
+      properties:
+        document: { $ref: '#/components/schemas/ClassDocument' }
+        writable: { type: boolean, description: false when the definition comes from configuration files }
+    DefinitionSummary:
+      type: object
+      properties:
+        key: { type: string }
+        title: { type: string }
+        group: { type: string }
+        fields: { type: integer }
+        writable: { type: boolean }
+        usage: { type: array, items: { type: object, properties: { class: { type: string }, field: { type: string } } } }
+    DefinitionDocument:
+      type: object
+      properties:
+        key: { type: string }
+        title: { type: string }
+        group: { type: string }
+        parentClass: { type: string }
+        implementsInterfaces: { type: string }
+        layoutDefinitions: { type: object, additionalProperties: true }
+        classDefinitions:
+          description: Object bricks only; class fields of type object bricks that may hold the brick
+          type: array
+          items: { type: object, properties: { classname: { type: string }, fieldname: { type: string } } }
+    Definition:
+      type: object
+      properties:
+        document: { $ref: '#/components/schemas/DefinitionDocument' }
+        writable: { type: boolean }
+        usage: { type: array, items: { type: object, properties: { class: { type: string }, field: { type: string } } } }
+    AssetFolder:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        path: { type: string }
+        hasChildren: { type: boolean }
+    AssetTile:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        filename: { type: string }
+        extension: { type: string }
+        path: { type: string }
+        size: { type: integer }
+        mimetype: { type: [string, 'null'] }
+        thumbnail: { type: [string, 'null'] }
+        width: { type: integer }
+        height: { type: integer }
+        modificationDate: { type: integer }
+    AssetMetadataInput:
+      type: object
+      description: "{name: {language: value}}; the language '' is all languages, an empty value removes the entry"
+      additionalProperties: { type: object, additionalProperties: {} }
+    AssetMetadataField:
+      type: object
+      description: One metadata field, from the predefined definitions or already on the asset
+      properties:
+        name: { type: string }
+        type: { type: string }
+        editable: { type: boolean }
+        localized: { type: boolean }
+        group: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        options: { type: array, items: { type: string } }
+        values: { type: object, additionalProperties: {}, description: "language ('' for all) => value" }
+    AssetTag:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        path: { type: string }
+    AssetDetail:
+      allOf:
+        - { $ref: '#/components/schemas/AssetTile' }
+        - type: object
+          properties:
+            preview: { type: [string, 'null'] }
+            creationDate: { type: integer }
+            parentId: { type: integer }
+            folder: { type: string }
+            versionCount: { type: integer }
+            dimensions: { type: object, properties: { width: { type: integer }, height: { type: integer } } }
+            publicUrl: { type: string }
+            storage: { type: string, enum: [local, s3, azure, other] }
+            metadata: { type: array, items: { $ref: '#/components/schemas/AssetMetadataField' } }
+            embedded: { type: object, additionalProperties: { type: string }, description: "EXIF, IPTC and other data read from the file" }
+            tags: { type: array, items: { $ref: '#/components/schemas/AssetTag' } }
+            thumbnails: { type: array, items: { type: object, properties: { name: { type: string }, description: { type: [string, 'null'] }, group: { type: [string, 'null'] }, url: { type: string } } } }
+            versions: { type: array, items: { type: object, properties: { id: { type: integer }, date: { type: integer }, user: { type: [string, 'null'] }, note: { type: [string, 'null'] }, public: { type: boolean } } } }
+            usage: { type: object, properties: { total: { type: integer }, items: { type: array, items: { type: object, properties: { id: { type: integer }, type: { type: string }, path: { type: string }, className: { type: [string, 'null'] } } } } } }
+            permissions: { type: object, properties: { rename: { type: boolean }, move: { type: boolean }, edit: { type: boolean }, delete: { type: boolean } } }
+    CustomLayoutSummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        default: { type: boolean }
+        modificationDate: { type: integer }
+        writable: { type: boolean }
+    CustomLayout:
+      allOf:
+        - { $ref: '#/components/schemas/CustomLayoutSummary' }
+        - type: object
+          properties:
+            layoutDefinitions: { type: object, additionalProperties: true }
+    ClassDiff:
+      type: object
+      properties:
+        settings: { type: array, items: { type: object, properties: { key: { type: string }, from: {}, to: {} } } }
+        added: { type: array, items: { type: object, properties: { name: { type: string }, type: { type: string }, localized: { type: boolean } } } }
+        removed: { type: array, items: { type: object, properties: { name: { type: string }, type: { type: string } } } }
+        renamed: { type: array, items: { type: object, properties: { from: { type: string }, to: { type: string }, type: { type: string } } } }
+        changed: { type: array, items: { type: object, properties: { name: { type: string }, keys: { type: array, items: { type: string } } } } }
+        moved: { type: array, items: { type: object, properties: { name: { type: string }, from: { type: string }, to: { type: string } } } }
+        layoutChanged: { type: boolean }
+        dataLoss: { type: array, items: { type: string }, description: Fields whose stored values a save drops }
+        empty: { type: boolean }
+    PasswordPolicy:
+      type: object
+      properties:
+        min_length: { type: integer }
+        uppercase: { type: boolean }
+        lowercase: { type: boolean }
+        digit: { type: boolean }
+        symbol: { type: boolean }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: integer }
+        message: { type: string }
+    ValidationError:
+      allOf:
+        - { $ref: '#/components/schemas/Error' }
+        - type: object
+          properties:
+            errors: { type: object, additionalProperties: { type: string } }
+
+    NamedId:
+      type: object
+      properties: { id: { type: integer }, name: { type: string } }
+
+    ClassSummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        title: { type: string }
+        icon: { type: [string, 'null'] }
+        count: { type: integer }
+
+    Field:
+      type: object
+      description: One field as the UI sees it. `config` depends on the type.
+      properties:
+        name: { type: string }
+        type: { type: string, description: "Catlyn field type, or system.* for system fields" }
+        title: { type: string }
+        localized: { type: boolean }
+        mandatory: { type: boolean }
+        noteditable: { type: boolean }
+        invisible: { type: boolean }
+        supported: { type: boolean, description: "false when no workspace field type handles it" }
+        nested: { type: boolean, description: "Set on filterFields" }
+        group: { type: string, description: "Container and item type of a nested field" }
+        capabilities:
+          type: object
+          properties:
+            grid: { type: boolean }
+            sortable: { type: boolean }
+            filterable: { type: boolean }
+            editable: { type: boolean }
+            searchable: { type: boolean }
+            bulkEditable: { type: boolean }
+        filterWidgets:
+          type: array
+          items: { $ref: '#/components/schemas/FilterWidget' }
+        config: { type: object, additionalProperties: true }
+
+    ClassSchema:
+      type: object
+      properties:
+        class:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+            title: { type: string }
+            icon: { type: [string, 'null'] }
+            modificationDate: { type: integer }
+            hasLocalizedFields: { type: boolean }
+        locales: { type: array, items: { type: string } }
+        fields: { type: object, additionalProperties: { $ref: '#/components/schemas/Field' } }
+        systemFields: { type: object, additionalProperties: { $ref: '#/components/schemas/Field' } }
+        filterFields:
+          type: object
+          description: Fields inside bricks, field collections and classification stores; filter only
+          additionalProperties: { $ref: '#/components/schemas/Field' }
+        layout: { type: array, items: { type: object, additionalProperties: true } }
+
+    ClassConfig:
+      type: object
+      properties:
+        grid:
+          type: object
+          properties:
+            groups: { type: array, items: { type: object, properties: { id: { type: string }, label: { type: string } } } }
+            columns:
+              type: array
+              items:
+                type: object
+                required: [field]
+                properties:
+                  field: { type: string }
+                  group: { type: string }
+                  label: { type: string }
+                  width: { type: integer, minimum: 40, maximum: 800 }
+                  sortable: { type: boolean }
+                  pinned: { type: string, enum: [left, right] }
+                  renderer: { type: string }
+            defaultSort: { type: object, properties: { field: { type: string }, direction: { type: string, enum: [asc, desc] } } }
+            pageSize: { type: integer }
+            titleField: { type: [string, 'null'] }
+            identifierField: { type: [string, 'null'] }
+            imageField: { type: [string, 'null'] }
+        filters:
+          type: array
+          items:
+            type: object
+            required: [field]
+            properties:
+              field: { type: string }
+              widget: { $ref: '#/components/schemas/FilterWidget' }
+              label: { type: string }
+              placeholder: { type: string }
+              more: { type: boolean, description: "Behind 'More filters'" }
+        search: { type: object, properties: { fields: { type: array, items: { type: string } } } }
+        detail:
+          type: object
+          description: "Detail page: header badges and meta fields, and per-section title, columns, hidden and display (fields or tabs)"
+          additionalProperties: true
+        isDefault: { type: boolean, readOnly: true }
+
+    FilterWidget:
+      type: string
+      enum: [text, range, select, multiselect, boolean, daterange, relation, presence, user]
+
+    FilterValue:
+      type: object
+      description: Which keys apply depends on the widget.
+      properties:
+        widget: { $ref: '#/components/schemas/FilterWidget' }
+        op: { type: string, enum: [contains, eq, starts, empty, notEmpty], description: "text" }
+        value: { type: string, description: "text, or a single select value" }
+        values: { type: array, items: { type: [string, integer] }, description: "select, multiselect, relation, user" }
+        min: { type: [number, string], description: "range" }
+        max: { type: [number, string], description: "range" }
+        is: { type: string, enum: [yes, no, empty], description: "boolean, presence; empty for select/multiselect" }
+        from: { type: string, format: date, description: "daterange, inclusive" }
+        to: { type: string, format: date, description: "daterange, inclusive" }
+        preset: { type: string, enum: [today, last7, last30, thisMonth, thisYear, past, future] }
+
+    Filters:
+      type: object
+      additionalProperties: { $ref: '#/components/schemas/FilterValue' }
+      examples:
+        - { price: { min: 100 }, colors: { values: [black] }, specs.Battery.capacity: { min: 4000 } }
+
+    ListingResult:
+      type: object
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        locale: { type: string }
+        channel: { type: [string, 'null'] }
+        fields: { type: array, items: { type: string } }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              key: { type: string }
+              path: { type: string }
+              published: { type: boolean }
+              modificationDate: { type: integer }
+              values: { type: object, additionalProperties: true, description: "Grid values by field name" }
+
+    Values:
+      type: object
+      description: |
+        Field values by name, in the shape the field type reads and writes: strings, numbers,
+        booleans, Y-m-d dates, option values, {value, unit} for quantities, asset/object ids
+        for relations, {items: [...]} for bricks, collections and blocks, and
+        {groups: [{id, values: {keyId: value}}]} for a classification store.
+      additionalProperties: true
+
+    ObjectPayload:
+      type: object
+      properties:
+        object:
+          type: object
+          properties:
+            id: { type: integer }
+            key: { type: string }
+            path: { type: string }
+            fullPath: { type: string }
+            parentId: { type: integer }
+            className: { type: string }
+            classId: { type: string }
+            published: { type: boolean }
+            creationDate: { type: integer }
+            modificationDate: { type: integer }
+            versionCount: { type: integer }
+            modifiedBy: { type: [string, 'null'] }
+            owner: { type: [string, 'null'] }
+            publishedDate: { type: [integer, 'null'], description: "When the object went live: the first save of its latest run of published versions" }
+        header: { type: object, additionalProperties: true, description: "Title, identifier and image for the page head" }
+        locale: { type: string }
+        layoutId: { type: string }
+        layouts: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string } } } }
+        layout: { type: array, items: { type: object, additionalProperties: true } }
+        fields:
+          type: object
+          additionalProperties:
+            allOf:
+              - { $ref: '#/components/schemas/Field' }
+              - type: object
+                properties:
+                  access:
+                    type: object
+                    properties:
+                      view: { type: boolean }
+                      edit: { type: boolean }
+                      reason: { type: [string, 'null'], enum: [unsupported, permission, readonly, language, null] }
+        values: { $ref: '#/components/schemas/Values' }
+        permissions: { type: object, additionalProperties: { type: boolean } }
+        extensions: { type: object, additionalProperties: true, description: "Added by DetailPayloadEvent listeners" }
+
+    View:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        state: { $ref: '#/components/schemas/ViewState' }
+        owner: { $ref: '#/components/schemas/NamedId' }
+        mine: { type: boolean }
+        sharedRoles: { type: array, items: { type: integer } }
+        classDefault: { type: boolean }
+        canEdit: { type: boolean }
+        modificationDate: { type: integer }
+
+    ViewInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 190 }
+        state: { $ref: '#/components/schemas/ViewState' }
+        sharedRoles: { type: array, items: { type: integer } }
+        classDefault: { type: boolean }
+
+    ViewState:
+      type: object
+      properties:
+        columns: { type: array, items: { type: string } }
+        filters: { $ref: '#/components/schemas/Filters' }
+        sort: { type: string }
+        pageSize: { type: integer, minimum: 10, maximum: 500 }
+        q: { type: string }
+
+    Job:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        userId: { type: integer }
+        classId: { type: string }
+        label: { type: string }
+        status: { type: string, enum: [queued, running, done, failed, cancelled] }
+        total: { type: integer }
+        processed: { type: integer }
+        failed: { type: integer }
+        payload: { type: object, additionalProperties: true }
+        errors: { type: array, items: { type: object, properties: { id: { type: integer }, message: { type: string } } } }
+        file: { type: [string, 'null'] }
+        message: { type: [string, 'null'] }
+        created: { type: integer }
+        finished: { type: [integer, 'null'] }
+
+    Channel:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, pattern: '^[a-z0-9_-]{1,50}$' }
+        name: { type: string, maxLength: 100 }
+        icon: { type: [string, 'null'] }
+        locales: { type: array, items: { type: string }, description: "Empty means every language" }
+        activeLocales: { type: array, items: { type: string }, readOnly: true }
+
+    Rule:
+      type: object
+      required: [channel]
+      properties:
+        channel: { type: string }
+        locale: { type: string, description: "A language, or * for all", default: '*' }
+        fields:
+          type: array
+          items:
+            type: object
+            required: [field]
+            properties:
+              field: { type: string }
+              weight: { type: integer, minimum: 1, maximum: 10, default: 1 }
+
+    Score:
+      type: object
+      properties:
+        channel: { type: string }
+        locale: { type: string }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        missing: { type: array, items: { type: string } }
+
+    Widget:
+      type: object
+      required: [id, type]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        title: { type: [string, 'null'] }
+        class: { type: [string, 'null'] }
+        range: { type: string, enum: [today, 7d, 30d, 90d, all, custom] }
+        from: { type: [string, 'null'], format: date }
+        to: { type: [string, 'null'], format: date }
+        size: { type: integer, minimum: 1, maximum: 3 }
+        options: { type: object, additionalProperties: true }
+
+    Asset:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string }
+        filename: { type: string }
+        path: { type: string }
+        size: { type: integer }
+        mimetype: { type: string }
+        thumbnail: { type: [string, 'null'] }
+
+    PermissionDefinition:
+      type: object
+      properties:
+        key: { type: string }
+        group: { type: string, description: "Module the key belongs to: data, assets, documents, tags, collaboration, translations, system or a bundle's category" }
+        category: { type: string }
+        label: { type: string }
+
+    WorkspaceRow:
+      type: object
+      required: [path]
+      properties:
+        path: { type: string }
+        list: { type: boolean }
+        view: { type: boolean }
+        save: { type: boolean, description: Objects and documents }
+        publish: { type: boolean }
+        unpublish: { type: boolean, description: Objects and documents }
+        delete: { type: boolean }
+        rename: { type: boolean }
+        create: { type: boolean }
+        settings: { type: boolean }
+        versions: { type: boolean }
+        properties: { type: boolean }
+        lView: { type: array, items: { type: string }, description: "Objects only: languages of localized fields to show" }
+        lEdit: { type: array, items: { type: string }, description: "Objects only: languages of localized fields to edit" }
+        layouts: { type: array, items: { type: string }, description: "Objects only: allowed custom layouts as classId_layoutId" }
+
+    Workspaces:
+      type: object
+      properties:
+        object: { type: array, items: { $ref: '#/components/schemas/WorkspaceRow' } }
+        asset: { type: array, items: { $ref: '#/components/schemas/WorkspaceRow' } }
+        document: { type: array, items: { $ref: '#/components/schemas/WorkspaceRow' } }
+
+    AccessState:
+      type: object
+      description: "Rights shared by users and roles. Empty `classes`, `docTypes` and language lists mean no limit."
+      properties:
+        permissions: { type: array, items: { type: string } }
+        workspaces: { $ref: '#/components/schemas/Workspaces' }
+        classes: { type: array, items: { type: string } }
+        docTypes: { type: array, items: { type: string } }
+        perspectives: { type: array, items: { type: string } }
+        translationLanguages: { type: object, properties: { view: { type: array, items: { type: string } }, edit: { type: array, items: { type: string } } } }
+
+    UserSummary:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        name: { type: string }
+        email: { type: string }
+        admin: { type: boolean }
+        active: { type: boolean }
+        roles: { type: array, items: { type: integer } }
+        lastLogin: { type: [string, 'null'], format: date-time }
+        avatar: { type: boolean, description: A picture was uploaded }
+        twoFactor: { type: boolean }
+
+    UserInput:
+      allOf:
+        - { $ref: '#/components/schemas/AccessState' }
+        - type: object
+          properties:
+            firstname: { type: string }
+            lastname: { type: string }
+            email: { type: string }
+            language: { type: string }
+            contentLanguages: { type: array, items: { type: string }, description: Data languages; empty means all }
+            admin: { type: boolean }
+            active: { type: boolean }
+            twoFactorRequired: { type: boolean }
+            password: { type: string, description: Checked against the password policy }
+            roles: { type: array, items: { type: integer } }
+
+    RoleSummary:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        locked: { type: boolean }
+        users: { type: integer }
+        permissions: { type: integer }
+
+    RoleInput:
+      allOf:
+        - { $ref: '#/components/schemas/AccessState' }
+        - type: object
+          properties:
+            name: { type: string }
+            description: { type: string }
+            locked: { type: boolean, description: Administrators only }

@@ -1,0 +1,13 @@
+catlyn_workspace_api:
+    resource: '@CatlynWorkspaceBundle/src/Controller/Api/'
+    type: attribute
+    prefix: '%catlyn_workspace.route_prefix%/api/v1'
+
+catlyn_workspace_app:
+    resource: '@CatlynWorkspaceBundle/src/Controller/WorkspaceController.php'
+    type: attribute
+    prefix: '%catlyn_workspace.route_prefix%'
+
+catlyn_workspace_admin:
+    resource: '@CatlynWorkspaceBundle/src/Controller/Admin/'
+    type: attribute

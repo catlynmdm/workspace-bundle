@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.5/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true"
+         cacheDirectory="var/.phpunit.cache"
+         failOnRisky="true"
+         failOnWarning="true">
+    <php>
+        <server name="KERNEL_CLASS" value="App\Kernel"/>
+        <!-- integration tests read the demo data; point this at a Catlyn database that has it -->
+        <!-- <env name="CATLYN_TEST_DB_DSN" value="mysql://user:pass@db:3306/catlyn"/> -->
+    </php>
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>src</directory>
+        </include>
+    </source>
+</phpunit>

@@ -1,0 +1,55 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $defaultPageSize: '%catlyn_workspace.default_page_size%'
+            $gridThumbnail: '%catlyn_workspace.grid_thumbnail%'
+            $appTitle: '%catlyn_workspace.title%'
+            $routePrefix: '%catlyn_workspace.route_prefix%'
+            $uploadFolder: '%catlyn_workspace.upload_folder%'
+            $maxUploadMb: '%catlyn_workspace.max_upload_mb%'
+            $frontendExtensions: '%catlyn_workspace.frontend_extensions%'
+            $exportDir: '%catlyn_workspace.export_dir%'
+            $dashboardDefault: '%catlyn_workspace.dashboard%'
+            $sessionTimeout: '%catlyn_workspace.session_timeout%'
+            $resetTokenTtl: '%catlyn_workspace.reset_token_ttl%'
+            $passwordPolicy: '%catlyn_workspace.password_policy%'
+            $ssoButtons: '%catlyn_workspace.sso_buttons%'
+            $globalSearch: '%catlyn_workspace.global_search%'
+
+    Vezo\CatlynWorkspaceBundle\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Migrations/'
+            - '../src/CatlynWorkspaceBundle.php'
+            - '../src/FieldType/ReferenceMap.php'
+            - '../src/FieldType/FallbackFieldType.php'
+            - '../src/FieldType/Type/OptionsHelper.php'
+            - '../src/Query/FilterContext.php'
+            - '../src/Query/Filters.php'
+            - '../src/Query/SystemFields.php'
+            - '../src/View/ViewState.php'
+            - '../src/FieldType/AssetPresenter.php'
+            - '../src/Job/JobContext.php'
+            - '../src/Job/RunJobMessage.php'
+            - '../src/Dashboard/WidgetContext.php'
+            - '../src/Menu/MenuItem.php'
+
+    Vezo\CatlynWorkspaceBundle\Controller\:
+        resource: '../src/Controller/'
+        public: true
+        tags: ['controller.service_arguments']
+
+    Vezo\CatlynWorkspaceBundle\Installer:
+        public: true
+        arguments:
+            $bundle: "@=service('kernel').getBundle('CatlynWorkspaceBundle')"
+
+    Vezo\CatlynWorkspaceBundle\FieldType\FieldTypeRegistry:
+        arguments:
+            $types: !tagged_iterator catlyn_workspace.field_type
+
+    Vezo\CatlynWorkspaceBundle\Query\ProductSearchInterface:
+        alias: Vezo\CatlynWorkspaceBundle\Query\DbalProductSearch

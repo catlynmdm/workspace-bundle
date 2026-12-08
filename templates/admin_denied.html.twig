@@ -1,0 +1,38 @@
+{% set de = language starts with 'de' %}
+<!DOCTYPE html>
+<html lang="{{ de ? 'de' : 'en' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ de ? 'Kein Zugriff' : 'No access' }}</title>
+    <link rel="icon" type="image/png" href="/bundles/catlynadmin/img/favicon/favicon-32x32.png">
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f7fb; color: #0f172a;
+               font: 14px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        main { width: min(440px, calc(100% - 32px)); background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+               padding: 32px; box-shadow: 0 4px 16px rgba(15, 23, 42, .08); border-top: 3px solid #0b1f44; }
+        img { height: 32px; display: block; margin-bottom: 24px; }
+        h1 { font-size: 20px; margin: 0 0 8px; }
+        p { color: #5d6c82; margin: 0 0 24px; }
+        a { display: inline-block; background: #0b1f44; color: #fff; text-decoration: none; border-radius: 8px;
+            padding: 9px 16px; font-weight: 500; }
+        a:hover, a:focus-visible { background: #16305e; }
+        a:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+    </style>
+</head>
+<body>
+<main>
+    <img src="/bundles/catlynworkspace/img/logo-light.svg" alt="Catlyn">
+    <h1>{{ de ? 'Kein Zugriff auf die klassische Administration' : 'No access to the classic admin' }}</h1>
+    <p>
+        {% if de %}
+            Ihr Konto darf die klassische Administration unter /admin nicht öffnen. Fragen Sie einen Administrator nach der Berechtigung „Klassische Administration“, oder arbeiten Sie im Workspace weiter.
+        {% else %}
+            Your account can't open the classic admin at /admin. Ask an administrator for the “Classic admin” permission, or carry on in the workspace.
+        {% endif %}
+    </p>
+    <a href="{{ workspaceUrl }}">{{ de ? 'Zum Workspace' : 'Go to the workspace' }}</a>
+</main>
+</body>
+</html>

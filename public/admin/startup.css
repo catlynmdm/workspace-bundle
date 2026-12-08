@@ -1,0 +1,11 @@
+.catlyn_workspace_nav_icon {
+    background: url(/bundles/catlynadmin/img/flat-color-icons/catlyn-sign.svg) center center no-repeat !important;
+}
+
+#catlyn_navigation li.catlyn_workspace_nav_button {
+    background: linear-gradient(135deg, #00D4FF, #3B82F6);
+}
+
+#catlyn_navigation li.catlyn_workspace_nav_button img {
+    width: 26px;
+}
