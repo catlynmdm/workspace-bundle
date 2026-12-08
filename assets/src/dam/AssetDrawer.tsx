@@ -19,6 +19,15 @@ type Tab = 'overview' | 'metadata' | 'renditions' | 'versions';
 export function AssetDrawer({ id, toast, onClose }: { id: number; toast: Toast; onClose: () => void }) {
   const d = useDamText();
   const detail = useAssetDetail(id);
+  // a stale link (the asset was deleted or moved out of reach): say so and leave the page usable
+  const gone = detail.error instanceof ApiError && (detail.error.status === 404 || detail.error.status === 403);
+  useEffect(() => {
+    if (!gone) return;
+    toast.show(d('assetGone'), true);
+    onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gone]);
+  if (gone) return null;
   return (
     <Dialog.Root open onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>

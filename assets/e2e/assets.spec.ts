@@ -73,3 +73,13 @@ test('upload into a new folder, edit metadata, then delete file and folder', asy
   await page.getByRole('dialog').getByRole('button', { name: 'Delete folder' }).click();
   await expect(page.getByRole('treeitem', { name: folder })).toHaveCount(0);
 });
+
+test('a stale link to a deleted asset or folder leaves the page usable', async ({ page }) => {
+  await login(page);
+  await page.goto(`${base}/assets?folder=99999998&asset=99999999`);
+  await expect(page.getByText(/no longer exists/).first()).toBeVisible();
+  await expect(page).not.toHaveURL(/asset=|folder=/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page).not.toHaveURL(/assets/);
+});

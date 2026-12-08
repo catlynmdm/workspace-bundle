@@ -68,6 +68,14 @@ export function AssetsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
   useEffect(() => setSelected(new Set()), [folder, list.q, list.type]);
+  // a stale link to a folder that is gone: back to all assets, with a notice
+  const folderGone = folder !== 1 && pages.error instanceof ApiError && (pages.error.status === 404 || pages.error.status === 403);
+  useEffect(() => {
+    if (!folderGone) return;
+    toast.show(d('folderGone'), true);
+    set({ folder: null, asset: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folderGone]);
 
   const queue = useUploadQueue({
     maxMb: head?.maxUploadMb ?? 0,
