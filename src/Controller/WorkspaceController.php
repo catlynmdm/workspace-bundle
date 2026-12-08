@@ -47,6 +47,7 @@ class WorkspaceController extends AbstractController
         private int $defaultPageSize,
         private array $frontendExtensions,
         private array $ssoButtons,
+        private ?array $demoLogin = null,
     ) {
     }
 
@@ -135,6 +136,7 @@ class WorkspaceController extends AbstractController
             'loginCsrfToken' => $this->csrfTokens->getToken(LoginAuthenticator::CSRF_ID)->getValue(),
             'twoFactorCsrfToken' => $twoFactor ? $this->csrfTokens->getToken('catlyn_workspace_2fa')->getValue() : null,
             'ssoButtons' => $this->ssoButtons,
+            'demoLogin' => $this->demoLogin,
         ]);
     }
 

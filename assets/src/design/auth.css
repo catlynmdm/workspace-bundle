@@ -225,6 +225,30 @@
   margin-top: 20px;
   font-size: var(--fs-md);
 }
+.auth-demo {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--c-primary);
+  border-radius: 8px;
+  background: var(--surface-selected);
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.auth-demo:hover {
+  border-style: solid;
+}
+.auth-demo code {
+  font-weight: 600;
+}
+.auth-demo small {
+  color: var(--muted);
+}
 .auth-sso {
   display: flex;
   flex-direction: column;

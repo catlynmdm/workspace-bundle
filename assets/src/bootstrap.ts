@@ -47,6 +47,8 @@ export interface Bootstrap {
   loginCsrfToken?: string;
   twoFactorCsrfToken?: string | null;
   ssoButtons?: SsoButton[];
+  /** A public demo account, shown on the login page. */
+  demoLogin?: { username: string; password: string } | null;
 }
 
 // Rendered by the server into the page shell.

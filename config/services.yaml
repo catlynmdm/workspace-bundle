@@ -16,6 +16,7 @@ services:
             $resetTokenTtl: '%catlyn_workspace.reset_token_ttl%'
             $passwordPolicy: '%catlyn_workspace.password_policy%'
             $ssoButtons: '%catlyn_workspace.sso_buttons%'
+            $demoLogin: '%catlyn_workspace.demo_login%'
             $globalSearch: '%catlyn_workspace.global_search%'
 
     Vezo\CatlynWorkspaceBundle\:

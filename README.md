@@ -148,6 +148,8 @@ catlyn_workspace:
         assets: true                 # asset file names
         documents: true              # document keys and page titles
         per_group: 5
+    demo_login:                      # public demo only: shows this account on the login page
+        { username: demo, password: demo }
     sso_buttons:                     # extra buttons on the login page, e.g. from an SSO bundle
         - { label: 'Sign in with Microsoft', url: '/sso/entra/start', icon: '/bundles/mysso/entra.svg' }
     dashboard:                       # default for users who haven't arranged their own

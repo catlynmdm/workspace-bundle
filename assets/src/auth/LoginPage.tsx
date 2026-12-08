@@ -45,6 +45,25 @@ export function LoginPage() {
       <h1>{t('auth.signIn')}</h1>
       <p className="auth-intro">{t('auth.signInIntro')}</p>
       <AuthError message={error} />
+      {bootstrap.demoLogin && (
+        <button
+          type="button"
+          className="auth-demo"
+          onClick={() => {
+            setUsername(bootstrap.demoLogin!.username);
+            setPassword(bootstrap.demoLogin!.password);
+          }}
+        >
+          <strong>{t('auth.demo.title')}</strong>
+          <span>
+            {t('auth.username')}: <code>{bootstrap.demoLogin.username}</code>
+          </span>
+          <span>
+            {t('auth.password')}: <code>{bootstrap.demoLogin.password}</code>
+          </span>
+          <small>{t('auth.demo.fill')}</small>
+        </button>
+      )}
       <form onSubmit={submit} noValidate>
         <label className="auth-field">
           <span>{t('auth.username')}</span>
