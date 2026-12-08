@@ -32,6 +32,7 @@ class PreferenceController extends AbstractApiController
             'sidebar' => $value === null || in_array($value, ['expanded', 'collapsed'], true),
             'lastPath' => $value === null || (is_string($value) && strlen($value) <= 500 && $target->isSafe($value)),
             'uiLanguage' => $value === null || (is_string($value) && preg_match('/^[a-z]{2}(_[A-Z]{2})?$/', $value)),
+            'startPage' => $value === null || in_array($value, ['last', 'dashboard'], true),
         };
         if (!$valid) {
             throw new BadRequestHttpException('Invalid value.');

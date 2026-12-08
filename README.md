@@ -161,6 +161,24 @@ parameters:
     catlyn_workspace.base_path: '/app'   # default '/'; the API is at {base}/api/v1
 ```
 
+### Runtime settings
+
+The title, page size, session timeout, reset link lifetime, password rules, upload folder and
+size, and the global search can also be changed in the workspace, under *Settings* (needs
+`catlyn_workspace_manage_settings`). The YAML above gives the defaults; a change made in the
+workspace is stored in the settings store and wins over the file. Each setting shows its default
+and can go back to it. The base path stays in the config, because routes are built from it.
+Bundle code reads the effective value from the `catlyn_workspace.settings` service:
+`$settings->get('default_page_size')`.
+
+### Account
+
+Each user has an *Account* page (user menu → Account) to change their name, email and language,
+change their password, set up two-factor sign-in with an authenticator app (QR code or key, then
+a code to confirm), and choose whether signing in opens the last page or the dashboard. Turning
+two-factor sign-in off needs the password; when an admin requires it for the user, it can't be
+turned off.
+
 Sign-in security: five wrong passwords per user and IP lock the login for 15 minutes; the
 login and reset forms carry CSRF tokens; errors never say whether a user exists. Users who
 turned on two-factor login in the admin are asked for their TOTP code here too, with the same
@@ -197,6 +215,9 @@ outside the workspace, rebuild the scores with `bin/console catlyn:workspace:com
 | `catlyn_workspace_manage_shared_views` | Sharing saved views with roles, class default views |
 | `catlyn_workspace_bulk_edit` | Bulk edit, publish and workflow jobs |
 | `catlyn_workspace_export` | CSV and Excel exports |
+| `catlyn_workspace_reports` | Opening reports |
+| `catlyn_workspace_manage_reports` | Creating and changing reports |
+| `catlyn_workspace_manage_settings` | The workspace settings (title, security, uploads, search) |
 | `catlyn_classic_admin_access` | Opening the classic admin at `/admin`. Everyone else gets a 403 page that links to the workspace |
 
 On top of these, the usual Catlyn rights apply:
@@ -205,6 +226,26 @@ On top of these, the usual Catlyn rights apply:
   classic admin, and grids only list objects the user may view.
 - **Language permissions.** `lView` and `lEdit` control which languages a user can read and edit.
 - **Custom layouts.** These decide which fields show and which can be edited.
+
+### Adding a permission
+
+A bundle adds its own permission in three steps:
+
+1. Register the key with a migration, so it shows up under the user's and role's permissions in
+   the workspace and the admin:
+
+   ```php
+   $this->connection->executeStatement(
+       'INSERT IGNORE INTO users_permission_definitions (`key`, `category`) VALUES (?, ?)',
+       ['shopify_sync', 'Shopify']
+   );
+   ```
+
+2. Check it on the server, in every controller that needs it:
+   `if (!$user->isAllowed('shopify_sync')) { throw new AccessDeniedHttpException(); }`.
+   Admins have every permission.
+3. Hide what the user can't use: a `MenuItem` takes `permission: 'shopify_sync'`, and a job type
+   returns it from `permission()`. The server check is what counts; hiding is for the user.
 
 ## Adding a field type
 
@@ -462,7 +503,10 @@ id makes a new section after those. Labels are UI message keys or plain text.
 - **Grid renderers.** `registerRenderer(name, ui)` adds a presentation a column can pick in the
   grid settings, for example a badge.
 - **Job types.** Implement `JobTypeInterface` (or extend `AbstractObjectJob`) for new bulk
-  actions that run in the background with progress and cancel.
+  actions that run in the background with progress and cancel. Jobs on objects start through
+  `POST /classes/{class}/jobs`; jobs on other ids (the asset ZIP download is one) start with
+  `JobService::startOnIds()`. A job that writes a file sets `['file' => $name]` as its result in
+  the export directory, and the jobs menu offers it for download.
 - **Search.** Replace `ProductSearchInterface` to read grids from another backend, such as a
   search index.
 

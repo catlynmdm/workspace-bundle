@@ -12,6 +12,7 @@ import { ObjectListPage } from './pages/ObjectListPage';
 import { ObjectDetailPage } from './pages/ObjectDetailPage';
 import { loadExtensions } from './extensions';
 import { SettingsPage } from './settings/SettingsPage';
+import { AccountPage } from './settings/AccountPage';
 import { ClassSettingsPage } from './settings/ClassSettingsPage';
 import { UsersPage } from './access/UsersPage';
 import { RolesPage } from './access/RolesPage';
@@ -62,6 +63,7 @@ if (!isSignedIn()) {
               <Route path="classes/:className/new" element={<ObjectDetailPage mode="create" />} />
               <Route path="classes/:className/:id" element={<ObjectDetailPage mode="view" />} />
               <Route path="classes/:className/:id/edit" element={<ObjectDetailPage mode="edit" />} />
+              <Route path="account" element={<AccountPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="settings/classes/:className" element={<ClassSettingsPage />} />
               <Route path="users" element={<UsersPage />} />

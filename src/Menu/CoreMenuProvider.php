@@ -46,6 +46,8 @@ class CoreMenuProvider implements MenuProviderInterface
             }
         }
 
-        yield new MenuItem('settings', 'configuration', 'nav.settings', path: '/settings', icon: 'settings', permission: Permissions::CONFIGURE);
+        // class layouts or the workspace settings: either right opens the page
+        $settings = $user->isAllowed(Permissions::CONFIGURE) ? Permissions::CONFIGURE : Permissions::MANAGE_SETTINGS;
+        yield new MenuItem('settings', 'configuration', 'nav.settings', path: '/settings', icon: 'settings', permission: $settings);
     }
 }

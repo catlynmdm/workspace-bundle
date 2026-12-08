@@ -9,7 +9,7 @@ import { useChannelParam, useDataLocale } from '../useDataLocale';
 import { JobsMenu } from '../jobs/JobsMenu';
 import { Icon } from './icons';
 import { useLabel } from './Sidebar';
-import { PasswordDialog, ProfileDialog } from './AccountDialogs';
+import { PasswordDialog } from './AccountDialogs';
 import { Flag, LocaleSelect } from '../components/Flag';
 
 const UI_LANGUAGES = ['en', 'de'];
@@ -38,7 +38,7 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
   const channels = useChannels();
   const [channel, setChannel] = useChannelParam();
   const crumbs = useCrumbs();
-  const [dialog, setDialog] = useState<'profile' | 'password' | null>(null);
+  const [dialog, setDialog] = useState<'password' | null>(null);
   const user = bootstrap.user;
   const initials = user.displayName
     .split(/\s+/)
@@ -129,9 +129,11 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
                 <strong>{user.displayName}</strong>
                 {user.email && <span>{user.email}</span>}
               </div>
-              <Dropdown.Item className="menu-item menu-icon-item" onSelect={() => setDialog('profile')}>
-                <Icon name="user" size={16} />
-                {t('user.profile')}
+              <Dropdown.Item className="menu-item menu-icon-item" asChild>
+                <Link to="/account">
+                  <Icon name="user" size={16} />
+                  {t('user.account')}
+                </Link>
               </Dropdown.Item>
               <Dropdown.Item className="menu-item menu-icon-item" onSelect={() => setDialog('password')}>
                 <Icon name="key" size={16} />
@@ -164,7 +166,6 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
       <form id="workspace-logout" method="post" action={appUrl('/logout')} hidden>
         <input type="hidden" name="_csrf_token" value={bootstrap.logoutToken ?? ''} />
       </form>
-      <ProfileDialog open={dialog === 'profile'} onClose={() => setDialog(null)} />
       <PasswordDialog open={dialog === 'password'} onClose={() => setDialog(null)} />
     </header>
   );

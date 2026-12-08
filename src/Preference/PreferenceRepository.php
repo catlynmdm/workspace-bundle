@@ -10,7 +10,7 @@ use Doctrine\DBAL\Connection;
 class PreferenceRepository
 {
     /** Names the UI may write. Anything else is refused, so the table can't become a dumping ground. */
-    public const NAMES = ['sidebar', 'lastPath', 'uiLanguage'];
+    public const NAMES = ['sidebar', 'lastPath', 'uiLanguage', 'startPage'];
 
     public function __construct(private Connection $db)
     {

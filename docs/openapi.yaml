@@ -40,6 +40,7 @@ tags:
     description: Create and change class definitions; saves the way the classic admin does. Needs the `classes` permission.
   - name: Classification stores
     description: Stores, keys, groups and collections of the classification store. Needs the `classificationstore` permission.
+  - name: Settings
   - name: Asset library
     description: Digital asset management. Needs the `assets` permission; each action also needs the asset workspace right (list, view, create, rename, settings, publish, delete).
 
@@ -246,7 +247,7 @@ paths:
       tags: [Account]
       summary: Save one preference; null removes it
       parameters:
-        - { name: name, in: path, required: true, schema: { type: string, enum: [sidebar, lastPath, uiLanguage] } }
+        - { name: name, in: path, required: true, schema: { type: string, enum: [sidebar, lastPath, uiLanguage, startPage] } }
         - { $ref: '#/components/parameters/csrf' }
       requestBody:
         required: true
@@ -255,12 +256,100 @@ paths:
             schema:
               type: object
               properties:
-                value: { description: "sidebar: expanded or collapsed; lastPath: a workspace path; uiLanguage: e.g. de" }
+                value: { description: "sidebar: expanded or collapsed; lastPath: a workspace path; uiLanguage: e.g. de; startPage: last or dashboard (where signing in leads)" }
       responses:
         '200': { description: Saved }
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /account:
+    get:
+      tags: [Account]
+      summary: The signed-in user's profile, two-factor state and password rules
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Account]
+      summary: Change the own profile
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstname: { type: string }
+                lastname: { type: string }
+                email: { type: string, format: email }
+                language: { type: string, enum: [en, de] }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /account/2fa/setup:
+    post:
+      tags: [Account]
+      summary: Start setting up two-factor sign-in
+      description: A new secret, held in the session until a code from it is confirmed with `POST /account/2fa`.
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200':
+          description: The secret to scan or type in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secret: { type: string }
+                  uri: { type: string, description: otpauth URI }
+                  qr: { type: string, description: The URI as an SVG data URI }
+
+  /account/2fa:
+    post:
+      tags: [Account]
+      summary: Turn two-factor sign-in on with a code from the app
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Account]
+      summary: Turn two-factor sign-in off; needs the password, refused when an admin requires it
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [password], properties: { password: { type: string, format: password } } } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /settings:
+    get:
+      tags: [Settings]
+      summary: Workspace settings, their defaults from the bundle config, and which are changed
+      description: Needs `catlyn_workspace_manage_settings`.
+      responses:
+        '200': { $ref: '#/components/responses/Settings' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Settings]
+      summary: Change settings; a value equal to its default drops the change
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [values], properties: { values: { $ref: '#/components/schemas/WorkspaceSettings' } } } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Settings' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Settings]
+      summary: Back to the bundle config, for the given keys or all
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { content: { application/json: { schema: { type: object, properties: { keys: { type: array, items: { type: string } } } } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Settings' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /classes:
     get:
@@ -702,12 +791,13 @@ paths:
   /jobs/{id}/download:
     get:
       tags: [Jobs]
-      summary: File of a finished export
+      summary: File of a finished export or ZIP download
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses:
         '200':
           description: The file
           content:
+            application/zip: { schema: { type: string, format: binary } }
             text/csv: { schema: { type: string } }
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -2279,13 +2369,18 @@ paths:
         '200': { description: Cancelled, content: { application/json: { schema: { type: object, properties: { cancelled: { type: boolean } } } } } }
 
   /asset-library/zip:
-    get:
+    post:
       tags: [Asset library]
-      summary: Several files in one ZIP
-      parameters: [{ name: ids, in: query, required: true, description: "Comma separated asset ids, at most 500", schema: { type: string } }]
+      summary: Pack several files into one ZIP, as a job
+      description: |
+        Starts an `asset_zip` job with the files the user may see (folders are left out), at most 5,000.
+        Same file names get a number. When the job is done, `GET /jobs/{id}/download` gives the ZIP; it is kept for 7 days.
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [ids], properties: { ids: { type: array, items: { type: integer } } } } } } }
       responses:
-        '200': { description: The ZIP, content: { application/zip: { schema: { type: string, format: binary } } } }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '202': { $ref: '#/components/responses/Job' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
 
   /asset-library/tags:
     get:
@@ -2522,6 +2617,35 @@ components:
       content:
         application/json:
           schema: { type: object, properties: { view: { $ref: '#/components/schemas/View' } } }
+    Account:
+      description: The account
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              account:
+                type: object
+                properties:
+                  name: { type: string }
+                  firstname: { type: string }
+                  lastname: { type: string }
+                  email: { type: string }
+                  language: { type: string }
+                  admin: { type: boolean }
+                  twoFactor: { type: object, properties: { enabled: { type: boolean }, required: { type: boolean } } }
+                  passwordPolicy: { type: object, additionalProperties: true }
+    Settings:
+      description: The workspace settings
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              values: { $ref: '#/components/schemas/WorkspaceSettings' }
+              defaults: { $ref: '#/components/schemas/WorkspaceSettings' }
+              changed: { type: array, items: { type: string } }
+              basePath: { type: string, description: Where the workspace is served; set in the bundle config only }
     Job:
       description: The job
       content:
@@ -3027,13 +3151,37 @@ components:
         pageSize: { type: integer, minimum: 10, maximum: 500 }
         q: { type: string }
 
+    WorkspaceSettings:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 60 }
+        default_page_size: { type: integer, minimum: 10, maximum: 500 }
+        session_timeout: { type: integer, minimum: 0, maximum: 1440, description: Idle minutes; 0 keeps users signed in }
+        reset_token_ttl: { type: integer, minimum: 5, maximum: 1440 }
+        password_policy:
+          type: object
+          properties:
+            min_length: { type: integer, minimum: 6, maximum: 128 }
+            uppercase: { type: boolean }
+            lowercase: { type: boolean }
+            digit: { type: boolean }
+            symbol: { type: boolean }
+        upload_folder: { type: string, pattern: '^/' }
+        max_upload_mb: { type: integer, minimum: 1, maximum: 10240 }
+        global_search:
+          type: object
+          properties:
+            assets: { type: boolean }
+            documents: { type: boolean }
+            per_group: { type: integer, minimum: 1, maximum: 20 }
+
     Job:
       type: object
       properties:
         id: { type: integer }
         type: { type: string }
         userId: { type: integer }
-        classId: { type: string }
+        classId: { type: [string, 'null'], description: Null for jobs on assets }
         label: { type: string }
         status: { type: string, enum: [queued, running, done, failed, cancelled] }
         total: { type: integer }

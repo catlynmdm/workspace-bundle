@@ -8,6 +8,9 @@ use Catlyn\Model\Asset;
 use Catlyn\Model\Property;
 use Catlyn\Model\User;
 use Catlyn\Security\User\User as SecurityUser;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Vezo\CatlynWorkspaceBundle\Job\RunJobHandler;
+use Vezo\CatlynWorkspaceBundle\Job\RunJobMessage;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
@@ -276,25 +279,35 @@ final class AssetLibraryTest extends IntegrationTestCase
         self::assertSame(404, $this->call('POST', "/asset-library/uploads/$id/complete", [], $other));
     }
 
-    public function testDownloadsSeveralFilesAsZip(): void
+    public function testSeveralFilesArePackedIntoAZipByAJob(): void
     {
-        $this->login();
+        $csrf = $this->login();
         $a = $this->image('same.png');
         $sub = Asset\Service::createFolderByPath($this->root->getRealFullPath() . '/Other');
         $b = $this->image('same.png', $sub);
 
-        $this->client->request('GET', $this->url('/api/v1/asset-library/zip') . '?ids=' . $a->getId() . ',' . $b->getId());
+        self::assertSame(422, $this->call('POST', '/asset-library/zip', ['ids' => [$sub->getId()]], $csrf), 'folders are not packed');
+        self::assertSame(202, $this->call('POST', '/asset-library/zip', ['ids' => [$a->getId(), $b->getId(), $a->getId()]], $csrf));
+        $job = $this->json()['job'];
+        self::assertSame(['asset_zip', 2, 'queued'], [$job['type'], $job['total'], $job['status']]);
+        self::assertArrayNotHasKey('ids', $job['payload'], 'the id list stays on the server');
+
+        // the worker's part, run here
+        $this->service(RunJobHandler::class)(new RunJobMessage($job['id']));
+        $this->call('GET', '/jobs/' . $job['id']);
+        $done = $this->json()['job'];
+        self::assertSame(['done', 2, 0], [$done['status'], $done['processed'], $done['failed']]);
+        self::assertStringEndsWith('.zip', $done['file']);
+
+        $this->client->request('GET', $this->url('/api/v1/jobs/' . $job['id'] . '/download'));
         $response = $this->client->getResponse();
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame('application/zip', $response->headers->get('Content-Type'));
-        $zipData = (string) $this->client->getInternalResponse()->getContent();
-        $file = tempnam(sys_get_temp_dir(), 'zip');
-        file_put_contents($file, $zipData);
+        self::assertInstanceOf(BinaryFileResponse::class, $response);
         $zip = new \ZipArchive();
-        self::assertTrue($zip->open($file) === true);
+        self::assertTrue($zip->open($response->getFile()->getPathname()) === true);
         self::assertSame(['same.png', 'same-2.png'], [$zip->getNameIndex(0), $zip->getNameIndex(1)]);
         $zip->close();
-        unlink($file);
+        unlink($response->getFile()->getPathname());
     }
 
     public function testTagsAreCreatedAssignedAndAddedInBulk(): void

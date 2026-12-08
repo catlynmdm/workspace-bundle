@@ -6,7 +6,7 @@ import { ErrorState } from '../components/States';
 import { useI18n } from '../i18n';
 import { useToast } from '../access/ui';
 import { bootstrap } from '../bootstrap';
-import { downloadUrl, useAssetDetail, useAssetPages, useBulk, useFolderActions, useFolders, useUploadsDone, zipUrl } from './api';
+import { downloadUrl, useAssetDetail, useAssetPages, useBulk, useFolderActions, useFolders, useUploadsDone, useZip } from './api';
 import { AssetDrawer, StorageMark } from './AssetDrawer';
 import { MetaInput, metaLabel, TagEditor } from './controls';
 import { UploadList } from './UploadList';
@@ -23,6 +23,7 @@ export function AssetsPage() {
   const d = useDamText();
   const { date } = useI18n();
   const toast = useToast();
+  const zip = useZip();
   const [params, setParams] = useSearchParams();
   const folder = Number(params.get('folder') ?? 1) || 1;
   const view = params.get('view') === 'list' ? 'list' : 'grid';
@@ -168,7 +169,10 @@ export function AssetsPage() {
           {selected.size > 0 && (
             <div className="dam-bulk" role="region" aria-label={d('selected', { n: selected.size })}>
               <strong>{d('selected', { n: selected.size })}</strong>
-              <a className="btn btn-sm" href={zipUrl([...selected])} download><DamIcon name="zip" /> {d('downloadZip')}</a>
+              <button type="button" className="btn btn-sm" disabled={zip.isPending}
+                onClick={() => zip.mutate([...selected], { onSuccess: () => toast.show(d('zipStarted')), onError: (e) => toast.show(e.message, true) })}>
+                <DamIcon name="zip" /> {d('downloadZip')}
+              </button>
               <button type="button" className="btn btn-sm" onClick={() => setDialog({ kind: 'tags', ids: [...selected] })}><DamIcon name="tag" /> {d('addTags')}</button>
               <button type="button" className="btn btn-sm" onClick={() => setDialog({ kind: 'metadata', ids: [...selected] })}>{d('editMetadata')}</button>
               <button type="button" className="btn btn-sm" onClick={() => setDialog({ kind: 'move', ids: [...selected] })}>{d('moveTo')}</button>

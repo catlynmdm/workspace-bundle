@@ -34,8 +34,10 @@ class RunJobHandler
         $this->jobs->start($job['id']);
 
         $user = User::getById($job['userId']);
-        $schema = $this->schemas->getByName((string) ($job['payload']['className'] ?? ''));
-        if (!$user || !$schema) {
+        $className = $job['payload']['className'] ?? null;
+        // jobs on assets have no class
+        $schema = $className === null ? [] : $this->schemas->getByName((string) $className);
+        if (!$user || $schema === null) {
             $this->jobs->finish($job['id'], JobRepository::FAILED, ['message' => 'User or class no longer exists.', 'errors' => []]);
 
             return;

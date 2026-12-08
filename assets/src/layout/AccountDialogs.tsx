@@ -4,49 +4,6 @@ import { bootstrap } from '../bootstrap';
 import { api, ApiError } from '../api/client';
 import { useI18n } from '../i18n';
 import { PasswordRules, brokenRules } from '../auth/PasswordRules';
-import { Icon } from './icons';
-
-export function ProfileDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useI18n();
-  const u = bootstrap.user;
-  return (
-    <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="dialog dialog-sm" aria-describedby={undefined}>
-          <Dialog.Title className="dialog-title">{t('user.profile')}</Dialog.Title>
-          <dl className="profile">
-            <dt>{t('auth.username')}</dt>
-            <dd>{u.name}</dd>
-            {u.displayName !== u.name && (
-              <>
-                <dt>Name</dt>
-                <dd>{u.displayName}</dd>
-              </>
-            )}
-            {u.email && (
-              <>
-                <dt>E-mail</dt>
-                <dd>{u.email}</dd>
-              </>
-            )}
-            <dt>{t('auth.language')}</dt>
-            <dd>{u.language.toUpperCase()}</dd>
-          </dl>
-          <p className="profile-2fa">
-            <Icon name="shield" size={16} />
-            {t(u.twoFactor ? 'user.twoFactorOn' : 'user.twoFactorOff')}
-          </p>
-          <div className="dialog-actions">
-            <button type="button" className="btn" onClick={onClose}>
-              {t('common.close')}
-            </button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
 
 export function PasswordDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();

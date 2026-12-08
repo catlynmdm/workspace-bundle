@@ -1,0 +1,81 @@
+.ws-form {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+}
+.ws-setting {
+  display: grid;
+  gap: 6px;
+}
+.ws-setting-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ws-setting-label {
+  font-weight: 600;
+}
+.ws-num {
+  width: 120px;
+}
+.ws-group {
+  display: grid;
+  gap: 8px;
+}
+.ws-group .inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ws-readonly {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.ws-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* account page */
+.acct {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+.acct-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.acct-2fa {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.acct-2fa img {
+  width: 200px;
+  height: 200px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+.acct-key {
+  word-break: break-all;
+}
+.acct-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .acct-grid,
+  .acct-2fa {
+    grid-template-columns: 1fr;
+  }
+}

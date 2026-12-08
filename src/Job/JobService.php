@@ -81,4 +81,28 @@ class JobService
 
         return $this->jobs->find($id);
     }
+
+    /**
+     * A job that works on ids of its own kind (assets, say) rather than on objects of a class.
+     *
+     * @param list<int> $ids
+     */
+    public function startOnIds(string $typeName, array $ids, array $options, User $user, string $label): array
+    {
+        $type = $this->type($typeName);
+        if (!$user->isAdmin() && !$user->isAllowed($type->permission())) {
+            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', $type->permission()));
+        }
+        $options = $type->validate([], ['ids' => $ids] + $options, $user);
+        $ids = $options['ids'];
+        unset($options['ids']);
+        if (!$ids) {
+            throw new \InvalidArgumentException('Nothing selected.');
+        }
+
+        $id = $this->jobs->create($typeName, $user->getId(), null, $label, count($ids), ['ids' => $ids, 'options' => $options]);
+        $this->bus->dispatch(new RunJobMessage($id));
+
+        return $this->jobs->find($id);
+    }
 }

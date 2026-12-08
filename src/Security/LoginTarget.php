@@ -16,7 +16,9 @@ class LoginTarget
 
     public function resolve(User $user, ?string $requested): string
     {
-        foreach ([$requested, $this->preferences->get($user->getId(), 'lastPath')] as $path) {
+        // "dashboard" as start page: sign-in lands there unless a link asked for a page
+        $last = $this->preferences->get($user->getId(), 'startPage') === 'dashboard' ? null : $this->preferences->get($user->getId(), 'lastPath');
+        foreach ([$requested, $last] as $path) {
             if (is_string($path) && $this->isSafe($path)) {
                 return $path;
             }

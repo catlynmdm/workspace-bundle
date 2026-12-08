@@ -21,6 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Vezo\CatlynWorkspaceBundle\Asset\AssetLibrary;
 use Vezo\CatlynWorkspaceBundle\Asset\ChunkedUploads;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\Job\JobService;
 
 /**
  * The asset library (DAM): folders, browsing with search and type filter, upload,
@@ -30,10 +31,8 @@ class AssetLibraryController extends AbstractApiController
 {
     public const PERMISSION = 'assets';
 
-    /** Most files one ZIP download takes. */
-    private const ZIP_MAX_FILES = 500;
 
-    public function __construct(private AssetLibrary $library, private int $maxUploadMb, private ChunkedUploads $uploads)
+    public function __construct(private AssetLibrary $library, private int $maxUploadMb, private ChunkedUploads $uploads, private JobService $jobs)
     {
     }
 
@@ -334,47 +333,20 @@ class AssetLibraryController extends AbstractApiController
         return $this->ok(['cancelled' => true]);
     }
 
-    /** Query: ids=1,2,3. The files the user may see, in one ZIP; same names get a number. */
-    #[Route('/asset-library/zip', name: 'catlyn_workspace_api_dam_zip', methods: ['GET'])]
-    public function zip(Request $request): Response
+    /** Body: {ids}. Packs the files the user may see into one ZIP as a job; the jobs menu offers it. */
+    #[Route('/asset-library/zip', name: 'catlyn_workspace_api_dam_zip', methods: ['POST'])]
+    public function zip(Request $request): JsonResponse
     {
         $user = $this->damUser($request);
-        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', (string) $request->query->get('ids', '')))))), 0, self::ZIP_MAX_FILES);
-        $assets = array_values(array_filter(array_map(static fn (int $id) => Asset::getById($id), $ids),
-            static fn (?Asset $a) => $a && !$a instanceof Asset\Folder && $a->isAllowed('view', $user)));
-        if (!$assets) {
-            throw new NotFoundHttpException('No files to download.');
+        $ids = array_map('intval', (array) ($this->body($request)['ids'] ?? []));
+        try {
+            $job = $this->jobs->startOnIds('asset_zip', $ids, [], $user, '');
+        } catch (\InvalidArgumentException $e) {
+            return $this->ok(['error' => 422, 'message' => $e->getMessage()], 422);
         }
-        $path = tempnam(sys_get_temp_dir(), 'catlyn-zip');
-        $zip = new \ZipArchive();
-        $zip->open($path, \ZipArchive::OVERWRITE);
-        $names = [];
-        $tmp = [];
-        foreach ($assets as $asset) {
-            $name = (string) $asset->getFilename();
-            $base = pathinfo($name, PATHINFO_FILENAME);
-            $ext = pathinfo($name, PATHINFO_EXTENSION);
-            for ($n = 2; isset($names[strtolower($name)]); $n++) {
-                $name = $base . '-' . $n . ($ext !== '' ? '.' . $ext : '');
-            }
-            $names[strtolower($name)] = true;
-            $tmp[] = $local = $asset->getTemporaryFile();
-            $zip->addFile($local, $name);
-        }
-        $zip->close();
-        foreach ($tmp as $file) {
-            @unlink($file);
-        }
+        unset($job['payload']['ids']);
 
-        $response = new StreamedResponse(static function () use ($path): void {
-            readfile($path);
-            @unlink($path);
-        });
-        $response->headers->set('Content-Type', 'application/zip');
-        $response->headers->set('Content-Length', (string) filesize($path));
-        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, 'assets.zip'));
-
-        return $response;
+        return $this->ok(['job' => $job], 202);
     }
 
     #[Route('/asset-library/tags', name: 'catlyn_workspace_api_dam_tags', methods: ['GET'])]

@@ -3,21 +3,21 @@ services:
         autowire: true
         autoconfigure: true
         bind:
-            $defaultPageSize: '%catlyn_workspace.default_page_size%'
+            $defaultPageSize: "@=service('catlyn_workspace.settings').get('default_page_size')"
             $gridThumbnail: '%catlyn_workspace.grid_thumbnail%'
-            $appTitle: '%catlyn_workspace.title%'
+            $appTitle: "@=service('catlyn_workspace.settings').get('title')"
             $routePrefix: '%catlyn_workspace.route_prefix%'
-            $uploadFolder: '%catlyn_workspace.upload_folder%'
-            $maxUploadMb: '%catlyn_workspace.max_upload_mb%'
+            $uploadFolder: "@=service('catlyn_workspace.settings').get('upload_folder')"
+            $maxUploadMb: "@=service('catlyn_workspace.settings').get('max_upload_mb')"
             $frontendExtensions: '%catlyn_workspace.frontend_extensions%'
             $exportDir: '%catlyn_workspace.export_dir%'
             $dashboardDefault: '%catlyn_workspace.dashboard%'
-            $sessionTimeout: '%catlyn_workspace.session_timeout%'
-            $resetTokenTtl: '%catlyn_workspace.reset_token_ttl%'
-            $passwordPolicy: '%catlyn_workspace.password_policy%'
+            $sessionTimeout: "@=service('catlyn_workspace.settings').get('session_timeout')"
+            $resetTokenTtl: "@=service('catlyn_workspace.settings').get('reset_token_ttl')"
+            $passwordPolicy: "@=service('catlyn_workspace.settings').get('password_policy')"
             $ssoButtons: '%catlyn_workspace.sso_buttons%'
             $demoLogin: '%catlyn_workspace.demo_login%'
-            $globalSearch: '%catlyn_workspace.global_search%'
+            $globalSearch: "@=service('catlyn_workspace.settings').get('global_search')"
 
     Vezo\CatlynWorkspaceBundle\:
         resource: '../src/'
@@ -54,3 +54,20 @@ services:
 
     Vezo\CatlynWorkspaceBundle\Query\ProductSearchInterface:
         alias: Vezo\CatlynWorkspaceBundle\Query\DbalProductSearch
+
+    # runtime settings: the bundle config gives the defaults, admins change them in the workspace
+    catlyn_workspace.settings:
+        class: Vezo\CatlynWorkspaceBundle\Settings\WorkspaceSettings
+        public: true
+        arguments:
+            $defaults:
+                title: '%catlyn_workspace.title%'
+                default_page_size: '%catlyn_workspace.default_page_size%'
+                session_timeout: '%catlyn_workspace.session_timeout%'
+                reset_token_ttl: '%catlyn_workspace.reset_token_ttl%'
+                password_policy: '%catlyn_workspace.password_policy%'
+                upload_folder: '%catlyn_workspace.upload_folder%'
+                max_upload_mb: '%catlyn_workspace.max_upload_mb%'
+                global_search: '%catlyn_workspace.global_search%'
+
+    Vezo\CatlynWorkspaceBundle\Settings\WorkspaceSettings: '@catlyn_workspace.settings'

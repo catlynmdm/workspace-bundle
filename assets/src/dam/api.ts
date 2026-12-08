@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { bootstrap } from '../bootstrap';
+import type { Job } from '../api/types';
 import type { AssetDetail, AssetFolder, AssetPage, ListParams, MetadataInput, Tag } from './types';
 
 const PAGE = 60;
@@ -36,7 +37,6 @@ export function useAssetDetail(id: number | null) {
 }
 
 export const downloadUrl = (id: number, inline = false) => `${bootstrap.apiBase}/asset-library/${id}/download${inline ? '?inline=1' : ''}`;
-export const zipUrl = (ids: number[]) => `${bootstrap.apiBase}/asset-library/zip?ids=${ids.join(',')}`;
 
 /** Everything that shows assets reloads after a change. */
 function useChanged() {
@@ -140,5 +140,14 @@ export function useRestoreVersion(id: number) {
       qc.setQueryData(['dam', 'asset', id], asset);
       changed();
     },
+  });
+}
+
+/** The ZIP is packed as a job; it shows up in the jobs menu, which offers the file when it is ready. */
+export function useZip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: number[]) => api<{ job: Job }>('/asset-library/zip', { method: 'POST', body: json({ ids }) }).then((r) => r.job),
+    onSuccess: (job) => qc.setQueryData<Job[]>(['jobs'], (jobs) => [job, ...(jobs ?? []).filter((j) => j.id !== job.id)]),
   });
 }

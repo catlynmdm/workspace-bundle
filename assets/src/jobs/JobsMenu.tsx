@@ -34,7 +34,10 @@ export function JobsMenu() {
   }, [toasts]);
 
   const running = jobs.data?.filter(active).length ?? 0;
-  const title = (j: Job) => `${t(`job.type.${j.type}` as MessageKey)} · ${j.label}`;
+  const title = (j: Job) => [t(`job.type.${j.type}` as MessageKey), j.label].filter(Boolean).join(' · ');
+  // asset jobs have no class; their problems link to the asset library
+  const errorLink = (j: Job, id: number) =>
+    j.payload.className ? `${bootstrap.basePath}/classes/${j.payload.className}/${id}` : `${bootstrap.basePath}/assets?asset=${id}`;
 
   return (
     <>
@@ -71,7 +74,7 @@ export function JobsMenu() {
                       <ul>
                         {j.errors.slice(0, 20).map((e, i) => (
                           <li key={i}>
-                            <a href={`${bootstrap.basePath}/classes/${j.payload.className}/${e.id}`}>#{e.id}</a> {e.message}
+                            <a href={errorLink(j, e.id)}>#{e.id}</a> {e.message}
                           </li>
                         ))}
                       </ul>
