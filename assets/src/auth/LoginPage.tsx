@@ -21,8 +21,12 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
+    signIn(username, password);
+  };
+
+  const signIn = async (username: string, password: string) => {
     setBusy(true);
     setError(null);
     const redirect = requestedPath();
@@ -46,23 +50,31 @@ export function LoginPage() {
       <p className="auth-intro">{t('auth.signInIntro')}</p>
       <AuthError message={error} />
       {bootstrap.demoLogin && (
-        <button
-          type="button"
-          className="auth-demo"
-          onClick={() => {
-            setUsername(bootstrap.demoLogin!.username);
-            setPassword(bootstrap.demoLogin!.password);
-          }}
-        >
-          <strong>{t('auth.demo.title')}</strong>
-          <span>
-            {t('auth.username')}: <code>{bootstrap.demoLogin.username}</code>
-          </span>
-          <span>
-            {t('auth.password')}: <code>{bootstrap.demoLogin.password}</code>
-          </span>
-          <small>{t('auth.demo.fill')}</small>
-        </button>
+        <div className="auth-demo">
+          <div className="auth-demo-text">
+            <strong>{t('auth.demo.title')}</strong>
+            <span>
+              {t('auth.username')}: <code>{bootstrap.demoLogin.username}</code>
+            </span>
+            <span>
+              {t('auth.password')}: <code>{bootstrap.demoLogin.password}</code>
+            </span>
+          </div>
+          {/* one click: the form is filled in, so the visitor sees what is used, and signed in */}
+          <button
+            type="button"
+            className="btn btn-primary auth-demo-go"
+            disabled={busy}
+            onClick={() => {
+              const { username: u, password: p } = bootstrap.demoLogin!;
+              setUsername(u);
+              setPassword(p);
+              signIn(u, p);
+            }}
+          >
+            {t('auth.demo.signIn')}
+          </button>
+        </div>
       )}
       <form onSubmit={submit} noValidate>
         <label className="auth-field">
