@@ -108,10 +108,18 @@
   color: #fff;
 }
 .acc-2fa {
-  color: var(--c-neutral);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
 .acc-2fa.is-on {
-  color: var(--c-success);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 500;
+  color: var(--c-success-text);
+  background: color-mix(in srgb, var(--c-success) 14%, #fff);
 }
 .acc-status {
   display: inline-flex;

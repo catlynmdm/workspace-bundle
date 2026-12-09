@@ -47,7 +47,7 @@ export function ReportsPage() {
         </div>
         {canManage && (
           <button type="button" className="btn btn-primary" onClick={() => setEditing(blankReport(list.find((r) => r.id === id)?.class ?? ''))}>
-            + {t('report.new')}
+            <Icon name="plus" size={16} /> {t('report.new')}
           </button>
         )}
       </div>

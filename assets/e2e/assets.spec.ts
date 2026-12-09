@@ -23,7 +23,7 @@ test('upload into a new folder, edit metadata, then delete file and folder', asy
   await expect(page.getByText('No assets in this view')).toBeVisible();
 
   await page.locator('input[type=file][multiple]').setInputFiles({ name: 'e2e-front.png', mimeType: 'image/png', buffer: png });
-  await expect(page.getByText('1 files uploaded.')).toBeVisible();
+  await expect(page.getByText('1 file uploaded.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'e2e-front.png' })).toBeVisible();
 
   // the same file again is held back until we decide

@@ -129,8 +129,8 @@ export function UsersPage() {
                       </td>
                       <td>
                         <span className={u.twoFactor ? 'acc-2fa is-on' : 'acc-2fa'} title={a(u.twoFactor ? 'users.twoFactorOn' : 'users.twoFactorOff')}>
-                          <Icon name="shield" size={16} />
-                          <span className="sr-only">{a(u.twoFactor ? 'users.twoFactorOn' : 'users.twoFactorOff')}</span>
+                          {u.twoFactor && <Icon name="shield" size={14} />}
+                          {a(u.twoFactor ? 'users.2fa.on' : 'users.2fa.off')}
                         </span>
                       </td>
                       <td>

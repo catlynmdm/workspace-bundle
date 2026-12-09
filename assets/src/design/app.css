@@ -354,7 +354,7 @@ a {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 6px 14px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);
@@ -435,6 +435,26 @@ a {
   border-radius: var(--radius-sm);
   background: var(--surface);
   min-width: 0;
+}
+/* one look for every single-choice dropdown: the native control with our chevron */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6c82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 14px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+select:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.input:hover:not(:focus):not(:disabled),
+.locale select:hover {
+  border-color: #94a3b8;
 }
 .input:focus {
   border-color: var(--c-secondary);
@@ -1648,6 +1668,12 @@ a {
 .widget-heading {
   flex: 1;
   min-width: 0;
+}
+.widget-head .icon-btn {
+  color: var(--text-2);
+}
+.widget-head .icon-btn svg {
+  stroke-width: 2.2;
 }
 .widget-head h2 {
   margin: 0;

@@ -65,8 +65,8 @@
   flex: 1 1 110px;
 }
 .ffield-search {
-  flex-basis: 170px;
-  max-width: 300px;
+  flex: 1.5 1 230px;
+  max-width: 340px;
 }
 .ffield-range {
   min-width: 170px;
@@ -253,13 +253,16 @@
   color: var(--text-2);
 }
 .list-card .cell-title {
-  font-weight: 400;
+  font-weight: 500;
   color: var(--text);
+}
+.list-card .cell-title .cell-link:hover {
+  color: var(--link);
 }
 .list-card .cell-title .cell-text {
   white-space: normal;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   line-height: 1.4;
 }
@@ -299,7 +302,8 @@
 }
 .list-card .grid-header .pinned-right,
 .list-card .body-row .pinned-right {
-  box-shadow: -1px 0 0 var(--border);
+  /* a soft edge shows that more columns scroll under the actions */
+  box-shadow: -1px 0 0 var(--border), -8px 0 12px -8px rgba(15, 23, 42, 0.12);
 }
 
 /* status badge: dot and label on a tint of the place colour */

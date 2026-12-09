@@ -1,3 +1,4 @@
+import { format } from '../i18n/format';
 import { useI18n } from '../i18n';
 
 // Strings of the asset library, kept beside it like the class editor's.
@@ -37,7 +38,7 @@ const en = {
   'noUpload': 'You cannot upload into this folder.',
   'empty': 'No assets in this view',
   'emptySearch': 'No asset matches the search.',
-  'count': '{shown} of {total} assets',
+  'count': '{shown} of {total} {total|asset|assets}',
   'more': 'Load more ({n} remaining)',
   'select': 'Select {name}',
   'selectAll': 'Select all shown',
@@ -45,16 +46,16 @@ const en = {
   'clear': 'Clear selection',
   'moveTo': 'Move to…',
   'move': 'Move',
-  'moveTitle': 'Move {n} assets',
+  'moveTitle': 'Move {n} {n|asset|assets}',
   'moveTarget': 'Target folder',
   'delete': 'Delete',
-  'deleteTitle': 'Delete {n} assets?',
+  'deleteTitle': 'Delete {n} {n|asset|assets}?',
   'deleteBody': 'Assets still used by products are kept unless you also tick the box below.',
   'deleteForce': 'Also delete assets that are in use',
   'bulkDone': '{done} done, {failed} refused.',
   'download': 'Download {name}',
   'uploading': 'Uploads ({n})',
-  'uploaded': '{n} files uploaded.',
+  'uploaded': '{n} {n|file|files} uploaded.',
   'uploadFailed': '{name}: {message}',
   'col.name': 'Name',
   'col.type': 'Type',
@@ -91,7 +92,7 @@ const en = {
   'detail.download': 'Download',
   'detail.delete': 'Delete asset',
   'detail.deleteBody': 'Delete {name}? This cannot be undone.',
-  'detail.inUse': '{name} is used by {n} elements. Delete it anyway? They lose the file.',
+  'detail.inUse': '{name} is used by {n} {n|element|elements}. Delete it anyway? They lose the file.',
   'detail.deleted': '{name} deleted.',
   'detail.noPreview': 'No preview for this file type.',
   'storage.local': 'Stored on the server',
@@ -112,14 +113,14 @@ const en = {
   'dupKeep': 'Upload anyway',
   'dupSkip': 'Skip',
   'dupAll': 'Do the same for every other duplicate in this upload',
-  'tagsTitle': 'Add tags to {n} assets',
+  'tagsTitle': 'Add tags to {n} {n|asset|assets}',
   'tagFind': 'Find or create a tag…',
   'tagCreate': 'Create tag “{name}”',
   'tagNone': 'No tags yet.',
   'tagNoMatch': 'No tag matches.',
   'tagRemove': 'Remove tag {name}',
   'apply': 'Apply',
-  'metaTitle': 'Set metadata on {n} assets',
+  'metaTitle': 'Set metadata on {n} {n|asset|assets}',
   'metaBody': 'Only the fields you fill in are changed; the others stay as they are.',
   'metaLanguage': 'Language',
   'allLanguages': 'All languages',
@@ -213,7 +214,7 @@ const de: Record<DamKey, string> = {
   'bulkDone': '{done} erledigt, {failed} abgelehnt.',
   'download': '{name} herunterladen',
   'uploading': 'Uploads ({n})',
-  'uploaded': '{n} Dateien hochgeladen.',
+  'uploaded': '{n} {n|Datei|Dateien} hochgeladen.',
   'uploadFailed': '{name}: {message}',
   'col.name': 'Name',
   'col.type': 'Typ',
@@ -250,7 +251,7 @@ const de: Record<DamKey, string> = {
   'detail.download': 'Herunterladen',
   'detail.delete': 'Asset löschen',
   'detail.deleteBody': '{name} löschen? Das lässt sich nicht rückgängig machen.',
-  'detail.inUse': '{name} wird von {n} Elementen verwendet. Trotzdem löschen? Sie verlieren die Datei.',
+  'detail.inUse': '{name} wird von {n} {n|Element|Elementen} verwendet. Trotzdem löschen? Sie verlieren die Datei.',
   'detail.deleted': '{name} gelöscht.',
   'detail.noPreview': 'Für diesen Dateityp gibt es keine Vorschau.',
   'storage.local': 'Auf dem Server gespeichert',
@@ -321,5 +322,5 @@ export function useDamText() {
   const { uiLocale } = useI18n();
   const dict: Record<DamKey, string> = uiLocale === 'de' ? de : en;
   return (key: DamKey, params?: Record<string, string | number>) =>
-    (dict[key] ?? en[key]).replace(/\{(\w+)\}/g, (_, p) => (params && p in params ? String(params[p]) : `{${p}}`));
+    format(dict[key] ?? en[key], params);
 }

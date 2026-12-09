@@ -1,3 +1,4 @@
+import { Icon } from '../layout/icons';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { useQueryClient } from '@tanstack/react-query';
 import { useClasses, useDashboard, useSaveDashboard } from '../api/hooks';
@@ -69,7 +70,7 @@ export function DashboardPage() {
           )}
           <Dropdown.Root>
             <Dropdown.Trigger className="btn btn-primary" disabled={!types.length}>
-              + {t('dashboard.add')}
+              <Icon name="plus" size={16} /> {t('dashboard.add')}
             </Dropdown.Trigger>
             <Dropdown.Portal>
               <Dropdown.Content className="menu" align="end" sideOffset={6}>

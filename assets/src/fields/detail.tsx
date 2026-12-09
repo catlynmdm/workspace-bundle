@@ -1,3 +1,4 @@
+import { Icon } from '../layout/icons';
 import { Link } from 'react-router';
 import { useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
@@ -410,7 +411,7 @@ function RelationPicker({ className, field, locale, selected, onAdd }: { classNa
   const taken = new Set(selected.filter((s) => s.type === 'object').map((s) => s.id));
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="btn btn-sm">+ {t('editor.addRelation')}</Popover.Trigger>
+      <Popover.Trigger className="btn btn-sm"><Icon name="plus" size={14} /> {t('editor.addRelation')}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="popover popover-wide" align="start" sideOffset={6} collisionPadding={12}>
           <input className="input" autoFocus placeholder={t('filter.searchOptions')} value={q} onChange={(e) => setQ(e.target.value)} />

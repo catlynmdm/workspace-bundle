@@ -6,6 +6,7 @@ import type { ClassSummary, DashboardRange, DashboardWidget, DashboardWidgetType
 import { useI18n, type I18n } from '../i18n';
 import type { MessageKey } from '../i18n/messages';
 import { getDashboardWidget } from './registry';
+import { Icon } from '../layout/icons';
 
 const OPTION_LABELS: Record<string, MessageKey> = {
   categoryField: 'dashboard.option.categoryField',
@@ -58,7 +59,7 @@ export function WidgetFrame({ widget, type, classes, locale, channel, index, cou
         <Settings widget={widget} type={type} classes={classes} onChange={onChange} />
         <Dropdown.Root>
           <Dropdown.Trigger className="icon-btn" aria-label={t('dashboard.widgetMenu', { name: title })}>
-            ⋯
+            <Icon name="more" size={18} />
           </Dropdown.Trigger>
           <Dropdown.Portal>
             <Dropdown.Content className="menu" align="end" sideOffset={6}>
@@ -148,7 +149,7 @@ function Settings({ widget, type, classes, onChange }: Pick<Props, 'widget' | 't
       }}
     >
       <Popover.Trigger className="icon-btn" aria-label={t('dashboard.settings')}>
-        ⚙
+        <Icon name="settings" size={17} />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content className="popover widget-settings" align="end" sideOffset={6}>

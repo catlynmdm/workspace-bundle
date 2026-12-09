@@ -29,7 +29,6 @@ function ClassList() {
 
   return (
     <div className="page ce-page">
-      <DefinitionNav />
       <div className="page-head">
         <div>
           <h1>{c('list.title')}</h1>
@@ -37,6 +36,7 @@ function ClassList() {
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Glyph name="plus" /> {c('list.create')}</button>
       </div>
+      <DefinitionNav />
       <div className="panel ce-panel">
         <div className="toolbar">
           <div className="searchbox">
@@ -63,7 +63,7 @@ function ClassList() {
                     <td>
                       <Link to={`/class-editor/${encodeURIComponent(x.id)}`} className="ce-classlink">
                         {x.icon ? <img src={x.icon} alt="" width={20} height={20} /> : <Icon name="class" size={18} />}
-                        <span className="mono">{x.name}</span>
+                        <span>{x.name}</span>
                       </Link>
                       {!x.writable && <span className="tag tag-xs">{c('list.readonly')}</span>}
                     </td>

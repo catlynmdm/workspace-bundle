@@ -1,3 +1,4 @@
+import { format } from './format';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { messages, type MessageKey } from './messages';
 
@@ -31,9 +32,7 @@ export function createI18n(language: string): I18n {
   return {
     uiLocale,
     t: (key, params) =>
-      (dict[key] ?? messages.en[key] ?? key).replace(/\{(\w+)\}/g, (_, p) =>
-        params && p in params ? String(params[p]) : `{${p}}`,
-      ),
+      format(dict[key] ?? messages.en[key] ?? key, params),
     number: (value, options) => (options ? new Intl.NumberFormat(uiLocale, options).format(value) : numberFmt.format(value)),
     date: (iso, withTime) => (withTime ? dateTimeFmt : dateFmt).format(new Date(iso)),
     relative: (iso) => {

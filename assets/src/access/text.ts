@@ -1,10 +1,11 @@
+import { format } from '../i18n/format';
 import { useI18n } from '../i18n';
 
 // Strings of the user and role screens. Kept here rather than in i18n/messages.ts so this
 // area can grow without touching the shared catalogue.
 const en = {
   'users.title': 'Users',
-  'users.subtitle': '{n} users · {a} active · {f} with two-factor authentication',
+  'users.subtitle': '{n} {n|user|users} · {a} active · {f} with two-factor authentication',
   'users.create': 'Add user',
   'users.search': 'Search name, username or email…',
   'users.anyRole': 'Any role',
@@ -26,6 +27,8 @@ const en = {
   'users.col.roles': 'Roles',
   'users.col.lastLogin': 'Last sign-in',
   'users.col.2fa': '2FA',
+  'users.2fa.on': 'On',
+  'users.2fa.off': 'Off',
   'users.col.status': 'Status',
   'users.you': 'You',
   'users.admin': 'Administrator',
@@ -89,7 +92,7 @@ const en = {
   'roles.tab.roles': 'Roles',
   'roles.tab.catalogue': 'Permission catalogue',
   'roles.tab.audit': 'Change log',
-  'roles.count': '{u} users · {p} permissions',
+  'roles.count': '{u} {u|user|users} · {p} {p|permission|permissions}',
   'roles.locked': 'Locked: only administrators can change it',
   'roles.lock': 'Lock this role',
   'roles.create': 'Create role',
@@ -100,7 +103,7 @@ const en = {
   'roles.duplicateName': '{name}-copy',
   'roles.nameHint': 'Letters, digits, dots, dashes, underscores, ~ or @. No spaces.',
   'roles.delete': 'Delete role',
-  'roles.deleteConfirm': 'Delete the role {name}? {n} users lose the rights it gives.',
+  'roles.deleteConfirm': 'Delete the role {name}? {n} {n|user loses|users lose} the rights it gives.',
   'roles.empty': 'No roles yet. Create one to give the same rights to several users.',
   'roles.pick': 'Pick a role on the left.',
   'roles.tab.matrix': 'Modules',
@@ -143,7 +146,7 @@ const en = {
   'perm.toggleColumn': 'Toggle the column for {name}',
   'perm.permission': 'Permission',
   'perm.saveAll': 'Save {n} changed roles',
-  'perm.savedAll': 'Saved {n} roles',
+  'perm.savedAll': 'Saved {n} {n|role|roles}',
   'perm.noRoles': 'Create a role to use the catalogue.',
   'ws.object': 'Data objects',
   'ws.asset': 'Assets',
@@ -239,6 +242,8 @@ const de: Record<AccessKey, string> = {
   'users.col.roles': 'Rollen',
   'users.col.lastLogin': 'Letzte Anmeldung',
   'users.col.2fa': '2FA',
+  'users.2fa.on': 'An',
+  'users.2fa.off': 'Aus',
   'users.col.status': 'Status',
   'users.you': 'Sie',
   'users.admin': 'Administrator',
@@ -302,7 +307,7 @@ const de: Record<AccessKey, string> = {
   'roles.tab.roles': 'Rollen',
   'roles.tab.catalogue': 'Berechtigungskatalog',
   'roles.tab.audit': 'Änderungsprotokoll',
-  'roles.count': '{u} Benutzer · {p} Berechtigungen',
+  'roles.count': '{u} Benutzer · {p} {p|Berechtigung|Berechtigungen}',
   'roles.locked': 'Gesperrt: nur Administratoren können sie ändern',
   'roles.lock': 'Diese Rolle sperren',
   'roles.create': 'Rolle anlegen',
@@ -313,7 +318,7 @@ const de: Record<AccessKey, string> = {
   'roles.duplicateName': '{name}-Kopie',
   'roles.nameHint': 'Buchstaben, Ziffern, Punkte, Bindestriche, Unterstriche, ~ oder @. Keine Leerzeichen.',
   'roles.delete': 'Rolle löschen',
-  'roles.deleteConfirm': 'Die Rolle {name} löschen? {n} Benutzer verlieren die Rechte, die sie gibt.',
+  'roles.deleteConfirm': 'Die Rolle {name} löschen? {n} Benutzer {n|verliert|verlieren} die Rechte, die sie gibt.',
   'roles.empty': 'Noch keine Rollen. Legen Sie eine an, um mehreren Benutzern dieselben Rechte zu geben.',
   'roles.pick': 'Wählen Sie links eine Rolle.',
   'roles.tab.matrix': 'Module',
@@ -356,7 +361,7 @@ const de: Record<AccessKey, string> = {
   'perm.toggleColumn': 'Spalte für {name} umschalten',
   'perm.permission': 'Berechtigung',
   'perm.saveAll': '{n} geänderte Rollen speichern',
-  'perm.savedAll': '{n} Rollen gespeichert',
+  'perm.savedAll': '{n} {n|Rolle|Rollen} gespeichert',
   'perm.noRoles': 'Legen Sie eine Rolle an, um den Katalog zu nutzen.',
   'ws.object': 'Datenobjekte',
   'ws.asset': 'Assets',
@@ -544,7 +549,7 @@ export function useAccessText() {
   const lang = uiLocale === 'de' ? 'de' : 'en';
   return {
     a: (key: AccessKey, params?: Record<string, string | number>) =>
-      (dict[key] ?? en[key]).replace(/\{(\w+)\}/g, (_, p) => (params && p in params ? String(params[p]) : `{${p}}`)),
+      format(dict[key] ?? en[key], params),
     describe: (permission: string): string | undefined => permissionText[lang][permission] ?? permissionText.en[permission],
     /** Label of a permission group; bundle categories come as plain text. */
     group: (group: string) => {

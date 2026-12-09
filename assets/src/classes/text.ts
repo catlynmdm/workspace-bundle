@@ -1,9 +1,10 @@
+import { format } from '../i18n/format';
 import { useI18n } from '../i18n';
 
 // Strings of the class editor, kept beside it like the access screens do.
 const en = {
   'list.title': 'Classes',
-  'list.subtitle': '{n} classes. Changes here write the PHP classes and database tables, like the classic admin.',
+  'list.subtitle': '{n} {n|class|classes}. Changes here write the PHP classes and database tables, like the classic admin.',
   'list.create': 'New class',
   'list.search': 'Search classes…',
   'list.col.name': 'Name',
@@ -42,7 +43,7 @@ const en = {
   'editor.imported': 'Imported {file}. Review the changes, then save.',
   'editor.importFailed': 'This file is not a class export.',
   'editor.delete': 'Delete class',
-  'editor.deleteBody': 'This deletes {name} with all {n} objects, its PHP classes and its tables. A backup of the definition is kept. Type the class name to confirm.',
+  'editor.deleteBody': 'This deletes {name} with its {n} {n|object|objects}, its PHP classes and its tables. A backup of the definition is kept. Type the class name to confirm.',
   'editor.deleteConfirm': 'Class name',
   'editor.readonly': 'This class is defined in configuration files. You can look at it, but not save it here.',
   'editor.errors': 'Some settings are not valid. Fix the marked items, then save again.',
@@ -369,7 +370,7 @@ export type ClassKey = keyof typeof en;
 
 const de: Record<ClassKey, string> = {
   'list.title': 'Klassen',
-  'list.subtitle': '{n} Klassen. Änderungen hier schreiben die PHP-Klassen und Datenbanktabellen, wie im klassischen Admin.',
+  'list.subtitle': '{n} {n|Klasse|Klassen}. Änderungen hier schreiben die PHP-Klassen und Datenbanktabellen, wie im klassischen Admin.',
   'list.create': 'Neue Klasse',
   'list.search': 'Klassen suchen…',
   'list.col.name': 'Name',
@@ -759,7 +760,7 @@ export function useClassText() {
   const dict: Record<ClassKey, string> = lang === 'de' ? de : en;
   return {
     c: (key: ClassKey, params?: Record<string, string | number>) =>
-      (dict[key] ?? en[key]).replace(/\{(\w+)\}/g, (_, p) => (params && p in params ? String(params[p]) : `{${p}}`)),
+      format(dict[key] ?? en[key], params),
     typeName: (type: string) => typeNames[lang][type] ?? humanize(type),
     /** Label of a setting key: known ones translated, others humanized. */
     setting: (key: string) => {

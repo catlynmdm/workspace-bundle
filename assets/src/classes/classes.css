@@ -78,10 +78,16 @@
 .ce-classlink {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin-right: 8px;
   font-weight: 600;
   color: var(--text);
+  text-decoration: none;
+}
+.ce-classlink:hover span {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* builder */

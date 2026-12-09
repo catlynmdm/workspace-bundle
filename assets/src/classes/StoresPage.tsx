@@ -35,7 +35,6 @@ export function StoresPage() {
 
   return (
     <div className="page ce-page">
-      <DefinitionNav />
       <div className="page-head">
         <div>
           <h1>{c('stores.title')}</h1>
@@ -55,6 +54,7 @@ export function StoresPage() {
           <button type="button" className="btn btn-primary" onClick={() => setDialog('new')}><Glyph name="plus" /> {c('stores.new')}</button>
         </div>
       </div>
+      <DefinitionNav />
       {stores.isError && <ErrorState message={stores.error.message} onRetry={() => stores.refetch()} />}
       {stores.isLoading && <p className="state">{c('common.loading')}</p>}
       {stores.data && !store && <div className="panel ce-panel"><p className="state">{c('stores.none')}</p></div>}

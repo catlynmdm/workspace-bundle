@@ -1,3 +1,4 @@
+import { Icon } from '../layout/icons';
 import { useEffect, useState } from 'react';
 import { useChannels, useSaveChannels } from '../api/hooks';
 import type { Channel } from '../api/types';
@@ -78,7 +79,7 @@ export function ChannelsCard() {
         </table>
       </div>
       <button type="button" className="btn btn-sm" onClick={() => setRows([...rows, { code: `channel${rows.length + 1}`, name: '', icon: null, locales: [] }])}>
-        + {t('channels.add')}
+        <Icon name="plus" size={14} /> {t('channels.add')}
       </button>
     </section>
   );

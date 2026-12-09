@@ -31,7 +31,6 @@ export function SelectOptionsListPage() {
 
   return (
     <div className="page ce-page">
-      <DefinitionNav />
       <div className="page-head">
         <div>
           <h1>{c('defs.selectoptions')}</h1>
@@ -39,6 +38,7 @@ export function SelectOptionsListPage() {
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Glyph name="plus" /> {c('so.one')}</button>
       </div>
+      <DefinitionNav />
       <div className="panel ce-panel">
         <div className="toolbar">
           <div className="searchbox">

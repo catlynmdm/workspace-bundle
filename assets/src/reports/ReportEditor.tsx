@@ -1,3 +1,4 @@
+import { Icon } from '../layout/icons';
 import { useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ApiError } from '../api/client';
@@ -299,7 +300,7 @@ export function ReportEditor({ initial, locale, onClose, onSaved }: Props) {
                   <div className="rep-cond-tools">
                     <button type="button" className="btn btn-sm" disabled={r.conditions.length >= 10}
                       onClick={() => set({ conditions: [...r.conditions, { field: fields[0]?.name ?? '', op: fields[0]?.operators[0] ?? 'eq', value: '' }] })}>
-                      + {t('report.addCondition')}
+                      <Icon name="plus" size={14} /> {t('report.addCondition')}
                     </button>
                     <label className="check check-inline">
                       <input type="checkbox" checked={r.publishedOnly} onChange={(e) => set({ publishedOnly: e.target.checked })} />
