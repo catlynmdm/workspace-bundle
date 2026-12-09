@@ -6,14 +6,16 @@ namespace Vezo\CatlynWorkspaceBundle\Controller\Api;
 
 use Catlyn\Model\DataObject;
 use Catlyn\Model\DataObject\ClassDefinition;
-use Catlyn\Tool;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Vezo\CatlynWorkspaceBundle\Completeness\ChannelRepository;
+use Vezo\CatlynWorkspaceBundle\Completeness\CompletenessInput;
 use Vezo\CatlynWorkspaceBundle\Completeness\CompletenessStore;
 use Vezo\CatlynWorkspaceBundle\Completeness\RuleRepository;
+use Vezo\CatlynWorkspaceBundle\Config\ConfigTransfer;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
 /**
@@ -21,9 +23,6 @@ use Vezo\CatlynWorkspaceBundle\Security\Permissions;
  */
 class CompletenessController extends AbstractApiController
 {
-    /** Above this many objects a rule change asks for the console command instead. */
-    private const INLINE_REBUILD_LIMIT = 3000;
-
     public function __construct(
         private ChannelRepository $channels,
         private RuleRepository $rules,
@@ -44,25 +43,12 @@ class CompletenessController extends AbstractApiController
     public function saveChannels(Request $request): JsonResponse
     {
         $this->guard($request, Permissions::CONFIGURE);
-        $valid = Tool::getValidLanguages();
-        $out = [];
-        foreach ((array) ($this->body($request)['channels'] ?? []) as $c) {
-            $code = strtolower(trim((string) ($c['code'] ?? '')));
-            $name = trim((string) ($c['name'] ?? ''));
-            if (!preg_match('/^[a-z0-9_-]{1,50}$/', $code) || $name === '' || isset($out[$code])) {
-                throw new BadRequestHttpException(sprintf('Invalid or duplicate channel code "%s".', $code));
-            }
-            $out[$code] = [
-                'code' => $code,
-                'name' => mb_substr($name, 0, 100),
-                'icon' => isset($c['icon']) && $c['icon'] !== '' ? mb_substr((string) $c['icon'], 0, 255) : null,
-                'locales' => array_values(array_intersect((array) ($c['locales'] ?? []), $valid)),
-            ];
+        try {
+            $out = CompletenessInput::channels((array) ($this->body($request)['channels'] ?? []));
+        } catch (InvalidArgumentException $e) {
+            throw new BadRequestHttpException($e->getMessage());
         }
-        if (!$out) {
-            throw new BadRequestHttpException('At least one channel is needed.');
-        }
-        $this->channels->replace(array_values($out));
+        $this->channels->replace($out);
 
         return $this->ok(['channels' => $this->channels->all()]);
     }
@@ -82,30 +68,16 @@ class CompletenessController extends AbstractApiController
     {
         $this->guard($request, Permissions::CONFIGURE);
         $schema = $this->schemaFor($class);
-        $locales = [RuleRepository::ALL_LOCALES, ...Tool::getValidLanguages()];
-
-        $rules = [];
-        foreach ((array) ($this->body($request)['rules'] ?? []) as $rule) {
-            $channel = (string) ($rule['channel'] ?? '');
-            $locale = (string) ($rule['locale'] ?? RuleRepository::ALL_LOCALES);
-            if (!$this->channels->get($channel) || !in_array($locale, $locales, true)) {
-                throw new BadRequestHttpException(sprintf('Unknown channel or locale "%s / %s".', $channel, $locale));
-            }
-            $fields = [];
-            foreach ((array) ($rule['fields'] ?? []) as $f) {
-                $name = (string) ($f['field'] ?? '');
-                if (!isset($schema['fields'][$name]) || isset($fields[$name])) {
-                    continue;
-                }
-                $fields[$name] = ['field' => $name, 'weight' => max(1, min(10, (int) ($f['weight'] ?? 1)))];
-            }
-            $rules[$channel . '|' . $locale] = ['channel' => $channel, 'locale' => $locale, 'fields' => array_values($fields)];
+        try {
+            $rules = CompletenessInput::rules($schema, (array) ($this->body($request)['rules'] ?? []), array_column($this->channels->all(), 'code'));
+        } catch (InvalidArgumentException $e) {
+            throw new BadRequestHttpException($e->getMessage());
         }
-        $this->rules->replace($schema['class']['id'], array_values($rules));
+        $this->rules->replace($schema['class']['id'], $rules);
 
         $definition = ClassDefinition::getById($schema['class']['id']);
         $count = $this->store->count($definition);
-        $rebuilt = $count <= self::INLINE_REBUILD_LIMIT ? $this->store->rebuild($definition) : null;
+        $rebuilt = $count <= ConfigTransfer::INLINE_REBUILD_LIMIT ? $this->store->rebuild($definition) : null;
 
         return $this->ok([
             'rules' => $this->rules->forClass($schema['class']['id']),

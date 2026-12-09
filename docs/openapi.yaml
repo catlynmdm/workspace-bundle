@@ -41,6 +41,7 @@ tags:
   - name: Classification stores
     description: Stores, keys, groups and collections of the classification store. Needs the `classificationstore` permission.
   - name: Settings
+    description: Workspace settings and moving the whole workspace configuration between installations as YAML. Needs the `catlyn_workspace_manage_settings` permission; channels, class configuration and completeness rules also need `catlyn_workspace_configure_classes`.
   - name: Asset library
     description: Digital asset management. Needs the `assets` permission; each action also needs the asset workspace right (list, view, create, rename, settings, publish, delete).
 
@@ -2506,6 +2507,36 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /settings/transfer:
+    get:
+      tags: [Settings]
+      summary: Download the workspace configuration as YAML
+      description: Runtime settings that differ from the bundle config and, for class configurers, the channels and per class (by name) the grid, filter and detail configuration and the completeness rules.
+      responses:
+        '200': { description: 'The file, as an attachment', content: { application/yaml: { schema: { type: string } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Settings]
+      summary: Import a configuration file
+      description: Saves the whole file or, when any part is invalid, nothing. Settings and channels in the file replace the current ones; classes the file does not name keep their configuration. Changed completeness rules rescore classes of up to 3000 objects; larger ones are left to catlyn:workspace:completeness.
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigTransferRequest' } } } }
+      responses:
+        '200': { description: Imported, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigTransferResult' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /settings/transfer/preview:
+    post:
+      tags: [Settings]
+      summary: What importing a configuration file would change; saves nothing
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigTransferRequest' } } } }
+      responses:
+        '200': { description: The changes, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigTransferResult' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
 components:
   securitySchemes:
     session:
@@ -2912,6 +2943,26 @@ components:
       properties:
         error: { type: integer }
         message: { type: string }
+    ConfigTransferRequest:
+      type: object
+      required: [yaml]
+      properties:
+        yaml: { type: string, description: 'The file content, at most 2 MB, with a catlyn_workspace root key (or catlyn_workspace_classes from older exports)' }
+    ConfigTransferResult:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            type: object
+            properties:
+              section: { type: string, enum: [settings, channels, classes, completeness] }
+              name: { type: string }
+              action: { type: string, enum: [added, removed, changed] }
+        skipped: { type: array, items: { type: string }, description: Classes in the file this installation does not have }
+        rebuilt: { type: integer, description: Objects rescored }
+        pending: { type: integer, description: Objects left for catlyn:workspace:completeness }
+        applied: { type: boolean }
     ValidationError:
       allOf:
         - { $ref: '#/components/schemas/Error' }

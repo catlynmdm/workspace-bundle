@@ -186,8 +186,12 @@ secret. "Remember me" keeps a user signed in for two weeks on that device.
 
 Per class, the grid columns, filters, search fields and detail sections are set up in the
 workspace itself (*Settings → Classes*, needs the configure permission). The settings are
-stored in the database. To move them between environments, use
-`bin/console catlyn:workspace:config:export` and `catlyn:workspace:config:import`.
+stored in the database. To move them between environments, download them as YAML under
+*Settings → Import & export*, or use `bin/console catlyn:workspace:config:export` and
+`catlyn:workspace:config:import [--dry-run]`. The file holds the runtime settings, the channels,
+and per class (by name) the grid, filter and detail setup and the completeness rules. An import
+shows its changes first and saves the whole file or, when any part is invalid, nothing. Settings
+managers move only the runtime settings; the rest also needs the configure permission.
 
 A column can show a second, smaller field under its value (`sub`, e.g. the EAN under the SKU).
 Besides the class fields, every class has system columns: `@id`, `@key`, `@path`, `@published`,

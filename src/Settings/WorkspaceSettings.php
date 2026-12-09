@@ -105,6 +105,12 @@ class WorkspaceSettings
         $this->write($keys === null ? [] : array_diff_key($this->overrides(), array_flip($keys)));
     }
 
+    /** Forgets what was read, after a rolled-back transaction. */
+    public function clearCache(): void
+    {
+        $this->overrides = null;
+    }
+
     private function write(array $overrides): void
     {
         if ($overrides) {

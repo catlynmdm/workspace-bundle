@@ -60,6 +60,27 @@ class RuleRepository
         return $fallback;
     }
 
+    /**
+     * Every class's rules, read past the cache.
+     *
+     * @return array<string, list<array{channel: string, locale: string, fields: list<array{field: string, weight: int}>}>>
+     */
+    public function all(): array
+    {
+        $out = [];
+        foreach ($this->db->fetchAllAssociative('SELECT * FROM ' . self::TABLE . ' ORDER BY class_id, channel, locale') as $r) {
+            $out[(string) $r['class_id']][] = ['channel' => $r['channel'], 'locale' => $r['locale'], 'fields' => json_decode($r['fields'], true) ?: []];
+        }
+
+        return $out;
+    }
+
+    /** Forgets what was read, after a rolled-back transaction. */
+    public function clearCache(): void
+    {
+        $this->cache = [];
+    }
+
     public function replace(string $classId, array $rules): void
     {
         $this->db->transactional(function () use ($classId, $rules) {

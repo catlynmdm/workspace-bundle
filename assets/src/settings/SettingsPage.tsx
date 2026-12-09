@@ -4,10 +4,11 @@ import { bootstrap } from '../bootstrap';
 import { useI18n } from '../i18n';
 import { Tabs } from '../access/ui';
 import { ChannelsCard } from './ChannelsCard';
+import { ConfigTransfer } from './ConfigTransfer';
 import { WorkspaceSettingsForm, type SettingsTab } from './WorkspaceSettingsForm';
 import './settings.css';
 
-type Tab = 'classes' | SettingsTab;
+type Tab = 'classes' | SettingsTab | 'transfer';
 
 const may = (permission: string) => bootstrap.user.admin || !!bootstrap.user.permissions[permission];
 
@@ -20,7 +21,7 @@ export function SettingsPage() {
   const tabs: { id: Tab; label: string }[] = [
     ...(configure ? [{ id: 'classes' as const, label: t('settings.ws.tab.classes') }] : []),
     ...(manage
-      ? (['general', 'security', 'assets', 'search'] as const).map((id) => ({ id, label: t(`settings.ws.tab.${id}`) }))
+      ? (['general', 'security', 'assets', 'search', 'transfer'] as const).map((id) => ({ id, label: t(`settings.ws.tab.${id}`) }))
       : []),
   ];
   const asked = params.get('tab') as Tab | null;
@@ -37,6 +38,7 @@ export function SettingsPage() {
       {tabs.length > 1 && <Tabs label={t('settings.title')} tabs={tabs} value={tab} onChange={(id) => setParams({ tab: id }, { replace: true })} />}
       {tab === 'classes' && <ClassCards />}
       {(tab === 'general' || tab === 'security' || tab === 'assets' || tab === 'search') && <WorkspaceSettingsForm key={tab} tab={tab} />}
+      {tab === 'transfer' && <ConfigTransfer />}
     </div>
   );
 }

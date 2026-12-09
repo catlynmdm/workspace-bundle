@@ -79,3 +79,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* configuration import and export */
+.xfer-btn {
+  justify-self: start;
+}
+.xfer-errors {
+  margin: 0;
+  padding-left: 18px;
+}
+.xfer-added {
+  color: var(--c-success-text);
+}
+.xfer-removed {
+  color: var(--c-error);
+}

@@ -61,6 +61,12 @@ class ChannelRepository
         return $this->get($code) ?? ($this->all()[0] ?? null);
     }
 
+    /** Forgets what was read, after a rolled-back transaction. */
+    public function clearCache(): void
+    {
+        $this->cache = null;
+    }
+
     /** Replaces all channels; scores of removed channels go too. */
     public function replace(array $channels): void
     {
