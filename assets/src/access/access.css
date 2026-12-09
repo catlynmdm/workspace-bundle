@@ -104,7 +104,7 @@
   background: var(--c-neutral);
 }
 .acc-admin {
-  background: var(--c-navy);
+  background: var(--c-action);
   color: #fff;
 }
 .acc-2fa {

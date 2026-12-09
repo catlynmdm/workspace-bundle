@@ -1,9 +1,16 @@
 /* Asset library, after the PoC's Assets page. */
 .dam-body {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
+}
+.panel.dam-folders,
+.panel.dam-main {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .dam-h {
   margin: 0;
@@ -16,7 +23,7 @@
 
 /* folders */
 .panel.dam-folders {
-  padding: 14px 8px;
+  padding: 16px 10px 12px;
   position: sticky;
   top: 12px;
   max-height: calc(100vh - 140px);
@@ -26,7 +33,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 8px 10px;
+  padding: 0 2px 10px 12px;
+}
+.dam-tree li + li {
+  margin-top: 2px;
 }
 .dam-tree {
   list-style: none;
@@ -41,30 +51,32 @@
 .dam-folder {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 1;
   min-width: 0;
-  padding: 7px 10px;
+  min-height: 36px;
+  padding: 7px 12px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: none;
-  color: var(--text);
-  font-size: var(--fs-sm);
+  color: var(--text-2);
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
 }
 .dam-folder svg {
   flex: none;
-  color: var(--text-2);
+  color: #475569;
 }
 .dam-folder:hover {
   background: var(--surface-hover);
 }
 .dam-folder.is-on,
 .dam-folder-row.is-on .dam-folder {
-  background: var(--c-navy);
+  background: var(--c-action);
   color: #fff;
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--c-primary);
 }
 .dam-folder.is-on svg {
   color: #fff;
@@ -74,8 +86,38 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.dam-tree > li > div > .dam-folder {
+  width: 100%;
+}
+/* the open folder's whole row is the pill, its arrow and menu included */
+.dam-folder-row.is-on {
+  background: var(--c-action);
+  border-radius: var(--radius);
+  box-shadow: inset 3px 0 0 var(--c-primary);
+}
+.dam-folder-row.is-on .dam-folder {
+  background: none;
+  box-shadow: none;
+}
+.dam-folder-row.is-on .dam-twist,
+.dam-folder-row.is-on .dam-folder-more {
+  color: #fff;
+}
+.dam-folder-row.is-on .dam-folder-more:hover,
+.dam-folder-row.is-on .dam-twist:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.dam-twist:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
 .dam-twist {
-  width: 18px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
   flex: none;
   padding: 0;
   border: 0;
@@ -100,23 +142,37 @@
 
 /* main */
 .panel.dam-main {
-  padding: 0 16px 16px;
+  padding: 0 20px 20px;
   min-width: 0;
 }
 .dam-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 -16px 16px;
-  padding: 10px 12px;
+  gap: 10px;
+  margin: 0 -20px 20px;
+  padding: 12px;
   border-bottom: 1px solid var(--border);
 }
 .dam-search {
-  flex: 0 1 280px;
+  position: relative;
+  flex: 0 1 320px;
+}
+.dam-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.dam-search .input,
+.dam-toolbar .input {
+  height: 36px;
 }
 .dam-search .input {
   width: 100%;
+  padding-left: 34px;
 }
 .dam-type,
 .dam-sort {
@@ -125,22 +181,22 @@
 }
 .dam-views {
   display: inline-flex;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--c-action);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .dam-views button {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 30px;
+  width: 38px;
+  height: 34px;
   border: 0;
   background: var(--surface);
   color: var(--text-2);
   cursor: pointer;
 }
 .dam-views button.is-on {
-  background: var(--c-navy);
+  background: var(--c-action);
   color: #fff;
 }
 .dam-crumbs {
@@ -169,14 +225,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 80px;
+  margin-bottom: 20px;
   padding: 18px;
-  border: 1px dashed var(--border-strong);
+  border: 1.5px dashed var(--border-strong);
   border-radius: var(--radius);
+  background: var(--surface-2);
   color: var(--muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
 .dam-drop:hover,
 .dam-drop.is-over {
@@ -295,8 +355,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 14px;
 }
 .dam-card {
   position: relative;
@@ -306,10 +366,12 @@
   border-radius: var(--radius);
   background: var(--surface);
   overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 .dam-card:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow);
+  transform: translateY(-1px);
 }
 .dam-card.is-selected {
   border-color: var(--c-primary);
@@ -320,8 +382,11 @@
   top: 10px;
   left: 10px;
   z-index: 1;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--c-action);
+  cursor: pointer;
 }
 .dam-thumb {
   position: relative;
@@ -332,26 +397,29 @@
   padding: 0;
   border: 0;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
+  background: #fff;
   cursor: pointer;
 }
 .dam-thumb img {
   /* out of the flow, so a tall image cannot stretch its tile */
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 10px;
+  width: calc(100% - 20px);
+  height: calc(100% - 20px);
   object-fit: contain;
-  background: #fff;
+}
+.dam-thumb:has(.dam-fileicon) {
+  background: var(--surface-2);
 }
 .dam-fileicon {
   color: var(--muted);
 }
 .dam-card-foot {
   display: grid;
-  gap: 2px;
-  padding: 8px 10px 10px;
-  font-size: var(--fs-sm);
+  gap: 4px;
+  padding: 10px 12px 12px;
+  font-size: var(--fs-md);
+  color: var(--text);
 }
 .dam-name {
   overflow: hidden;
@@ -361,9 +429,18 @@
 .dam-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--fs-xs);
+  gap: 8px;
+  font-size: var(--fs-sm);
   color: var(--muted);
+}
+/* download shows on hover; the storage mark stays */
+.dam-card .dam-dl {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.dam-card:hover .dam-dl,
+.dam-card:focus-within .dam-dl {
+  opacity: 1;
 }
 .dam-meta > :first-child {
   flex: 1;
@@ -556,7 +633,7 @@
   cursor: pointer;
 }
 .dam-locales button.is-on {
-  background: var(--c-navy);
+  background: var(--c-action);
   color: #fff;
 }
 .dam-facts {
@@ -608,7 +685,7 @@
   height: 30px;
   border-radius: var(--radius-sm);
   background: var(--surface-selected);
-  color: var(--c-navy);
+  color: var(--c-action);
   flex: none;
 }
 .dam-tabs {
@@ -636,8 +713,8 @@
   color: var(--text);
 }
 .dam-tabs button.is-on {
-  border-bottom-color: var(--c-navy);
-  color: var(--c-navy);
+  border-bottom-color: var(--c-action);
+  color: var(--c-action);
 }
 .dam-tab-n {
   min-width: 18px;
@@ -949,8 +1026,8 @@
   font-weight: 700;
 }
 .dam-card.is-selected .dam-pickmark {
-  border-color: var(--c-navy);
-  background: var(--c-navy);
+  border-color: var(--c-action);
+  background: var(--c-action);
 }
 .dam-thumb {
   position: relative;

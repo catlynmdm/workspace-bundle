@@ -57,9 +57,46 @@ const paths: Record<string, string> = {
 };
 
 
+// Solid versions, drawn for Catlyn on the same grid; used where they exist. Holes use even-odd.
+const solid: Record<string, string> = {
+  dashboard: 'M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zM15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z',
+  class: 'M3 11.2V5a2 2 0 0 1 2-2h6.2a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-6.2 6.2a2 2 0 0 1-2.8 0l-8-8A2 2 0 0 1 3 11.2zM7.5 9.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z',
+  tag: 'M3 11.2V5a2 2 0 0 1 2-2h6.2a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-6.2 6.2a2 2 0 0 1-2.8 0l-8-8A2 2 0 0 1 3 11.2zM7.5 9.2a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z',
+  assets: 'M5 3.5h14A2.5 2.5 0 0 1 21.5 6v12a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18V6A2.5 2.5 0 0 1 5 3.5zM5 17.5h14v-1.8l-4.2-4.2-3.3 3.3-2.2-2.2L5 16.9zM15.8 9.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',
+  users: 'M9 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1.5 20.5a7.5 7.5 0 0 1 15 0zM17 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 12.5a5.5 5.5 0 0 1 5.5 5.5v2.5h-4.6a9 9 0 0 0-3-7.6 5.6 5.6 0 0 1 2.1-.4z',
+  user: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM3.5 21a8.5 8.5 0 0 1 17 0z',
+  roles: 'M12 2.3l8.2 3.3v5.8c0 5-3.5 9.3-8.2 10.9-4.7-1.6-8.2-5.9-8.2-10.9V5.6zM10.8 15.8l6-6-1.5-1.5-4.5 4.5-2.2-2.2-1.5 1.5z',
+  shield: 'M12 2.3l8.2 3.3v5.8c0 5-3.5 9.3-8.2 10.9-4.7-1.6-8.2-5.9-8.2-10.9V5.6z',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  report: 'M3.5 19h17v2.5h-17zM4.5 12h3.6v5.5H4.5zM10.2 5h3.6v12.5h-3.6zM15.9 8.5h3.6v9h-3.6z',
+  edit: 'M14.1 5.1l4.8 4.8L8.6 20.2 3 21l.8-5.6zM15.5 3.7l1.2-1.2a1.8 1.8 0 0 1 2.5 0l2.3 2.3a1.8 1.8 0 0 1 0 2.5l-1.2 1.2z',
+  download: 'M10.75 3h2.5v8.6l3.1-3.1 1.8 1.8L12 16.4l-6.15-6.1 1.8-1.8 3.1 3.1zM4 18.5h16v2.5H4z',
+  upload: 'M12 3l6.15 6.1-1.8 1.8-3.1-3.1V16h-2.5V7.8l-3.1 3.1-1.8-1.8zM4 18.5h16v2.5H4z',
+  publish: 'M12 3l6.15 6.1-1.8 1.8-3.1-3.1V16h-2.5V7.8l-3.1 3.1-1.8-1.8zM4 18.5h16v2.5H4z',
+  plus: 'M10.75 4h2.5v6.75H20v2.5h-6.75V20h-2.5v-6.75H4v-2.5h6.75z',
+  more: 'M5.5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM18.5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  filter: 'M3 4h18l-7 8.5V20l-4-2v-5.5z',
+  bell: 'M12 2.5A6.5 6.5 0 0 1 18.5 9c0 5 2.5 7 2.5 7v1.5H3V16s2.5-2 2.5-7A6.5 6.5 0 0 1 12 2.5zM9.5 19.3h5a2.5 2.5 0 0 1-5 0z',
+  trash: 'M9 2.5h6l.8 1.5H20v2.5H4V4h4.2zM5.5 8h13l-1 12.2a2 2 0 0 1-2 1.8h-7a2 2 0 0 1-2-1.8z',
+  columns: 'M4 4h4.5v16H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM10 4h4v16h-4zM15.5 4H20a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4.5z',
+  lock: 'M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10h-2.4V7.5a2.1 2.1 0 0 0-4.2 0V10zM5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z',
+  info: 'M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM10.75 10.5v6.5h2.5v-6.5zM12 6.2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  integrations: 'M9 2.5h2.5v4h1V2.5H15v4h1.5a1 1 0 0 1 1 1V11a5.5 5.5 0 0 1-4.25 5.35V21.5h-2.5v-5.15A5.5 5.5 0 0 1 6.5 11V7.5a1 1 0 0 1 1-1H9z',
+};
+
+
 export const hasIcon = (name: string | undefined): boolean => !!name && name in paths;
 
-export function Icon({ name, size = 18, ...rest }: { name: string; size?: number } & SVGProps<SVGSVGElement>) {
+/** One of our icons; solid where a solid version exists, unless `line` asks for the outline. */
+export function Icon({ name, size = 18, line, ...rest }: { name: string; size?: number; line?: boolean } & SVGProps<SVGSVGElement>) {
+  const filled = !line ? solid[name] : undefined;
+  if (filled) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd" aria-hidden focusable="false" {...rest}>
+        <path d={filled} />
+      </svg>
+    );
+  }
   return (
     <svg
       width={size}
@@ -78,6 +115,9 @@ export function Icon({ name, size = 18, ...rest }: { name: string; size?: number
     </svg>
   );
 }
+
+/** For the icon sheet in tests and docs. */
+export const iconNames = { line: Object.keys(paths), solid: Object.keys(solid) };
 
 /** A menu icon: one of ours by name, or an image URL (class icons). */
 export function MenuIcon({ icon }: { icon?: string }) {

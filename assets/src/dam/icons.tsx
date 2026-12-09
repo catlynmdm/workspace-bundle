@@ -1,6 +1,7 @@
 // Line icons of the asset library, in the style of the workspace icon set.
 const paths = {
   folder: 'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  folderSolid: 'M2 6.5A2.5 2.5 0 0 1 4.5 4h4.2c.6 0 1.2.3 1.6.7L11.6 6h7.9A2.5 2.5 0 0 1 22 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5z',
   stack: 'M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5',
   upload: 'M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
   cloud: 'M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 9.5 4.3 4.3 0 0 1 18 18zM12 11v6M9.5 13.5 12 11l2.5 2.5',
@@ -29,9 +30,13 @@ const paths = {
 
 export type DamIconName = keyof typeof paths;
 
+/** Solid icons; the rest are drawn as lines. */
+const SOLID = new Set<DamIconName>(['folderSolid']);
+
 export function DamIcon({ name, size = 16 }: { name: DamIconName; size?: number }) {
+  const solid = SOLID.has(name);
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={solid ? 'currentColor' : 'none'} stroke={solid ? 'none' : 'currentColor'} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
       <path d={paths[name]} />
     </svg>
   );

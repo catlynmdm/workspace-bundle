@@ -134,6 +134,7 @@ export function AssetsPage() {
           <div className="dam-toolbar">
             <label className="dam-search">
               <span className="sr-only">{d('search')}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input className="input" type="search" placeholder={d('search')} value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
             <select className="input dam-type" aria-label={d('anyType')} value={list.type} onChange={(e) => set({ type: e.target.value })}>
@@ -190,7 +191,7 @@ export function AssetsPage() {
             onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragOver(true); } }}
             onDragLeave={() => setDragOver(false)}
             onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDragOver(false); upload([...e.dataTransfer.files]); }}>
-            <DamIcon name="cloud" size={22} />
+            <DamIcon name="cloud" size={28} />
             <span>{dragOver ? d('dropHere', { folder: head?.folder.path ?? '/' }) : d('drop')}</span>
           </div>
 
@@ -219,8 +220,8 @@ export function AssetsPage() {
                     <span className="dam-name" title={a.filename}>{a.filename}</span>
                     <span className="dam-meta">
                       {tileMeta(a.extension, a.size)}
-                      {head && <StorageMark kind={head.storage} size={13} />}
-                      <a className="dam-dl" href={downloadUrl(a.id)} download aria-label={d('download', { name: a.filename })} title={d('download', { name: a.filename })}><DamIcon name="download" size={14} /></a>
+                      <a className="dam-dl" href={downloadUrl(a.id)} download aria-label={d('download', { name: a.filename })} title={d('download', { name: a.filename })}><DamIcon name="download" size={15} /></a>
+                      {head && <StorageMark kind={head.storage} size={15} />}
                     </span>
                   </div>
                 </li>

@@ -563,7 +563,7 @@
   color: var(--text);
 }
 .ce-defnav a.is-on {
-  color: var(--c-navy);
+  color: var(--c-action);
   border-bottom-color: var(--c-primary);
 }
 .ce-allowed {

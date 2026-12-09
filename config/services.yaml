@@ -18,6 +18,7 @@ services:
             $ssoButtons: '%catlyn_workspace.sso_buttons%'
             $demoLogin: '%catlyn_workspace.demo_login%'
             $globalSearch: "@=service('catlyn_workspace.settings').get('global_search')"
+            $theme: "@=service('catlyn_workspace.settings').get('theme')"
 
     Vezo\CatlynWorkspaceBundle\:
         resource: '../src/'
@@ -69,5 +70,6 @@ services:
                 upload_folder: '%catlyn_workspace.upload_folder%'
                 max_upload_mb: '%catlyn_workspace.max_upload_mb%'
                 global_search: '%catlyn_workspace.global_search%'
+                theme: '%catlyn_workspace.theme%'
 
     Vezo\CatlynWorkspaceBundle\Settings\WorkspaceSettings: '@catlyn_workspace.settings'

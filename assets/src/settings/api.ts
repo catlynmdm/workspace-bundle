@@ -1,3 +1,4 @@
+import type { Theme } from '../bootstrap';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 
@@ -13,6 +14,7 @@ export interface WorkspaceSettingValues {
   upload_folder: string;
   max_upload_mb: number;
   global_search: SearchRules;
+  theme: Theme;
 }
 
 export interface SettingsState {

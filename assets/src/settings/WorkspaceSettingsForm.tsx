@@ -3,13 +3,15 @@ import { fieldErrors, useToast } from '../access/ui';
 import { ErrorState } from '../components/States';
 import { useI18n } from '../i18n';
 import type { MessageKey } from '../i18n/messages';
+import type { Theme } from '../bootstrap';
 import { useResetSettings, useSaveSettings, useWorkspaceSettings, type WorkspaceSettingValues } from './api';
 
-export type SettingsTab = 'general' | 'security' | 'assets' | 'search';
+export type SettingsTab = 'general' | 'appearance' | 'security' | 'assets' | 'search';
 type Key = keyof WorkspaceSettingValues;
 
 const KEYS: Record<SettingsTab, Key[]> = {
   general: ['title', 'default_page_size'],
+  appearance: ['theme'],
   security: ['session_timeout', 'reset_token_ttl', 'password_policy'],
   assets: ['upload_folder', 'max_upload_mb'],
   search: ['global_search'],
@@ -35,9 +37,11 @@ export function WorkspaceSettingsForm({ tab }: { tab: SettingsTab }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate(Object.fromEntries(keys.map((k) => [k, draft[k]])), { onSuccess: () => toast.show(t('settings.ws.saved')) });
+    save.mutate(Object.fromEntries(keys.map((k) => [k, draft[k]])), {
+      onSuccess: (state) => { applyTheme(state.values.theme); toast.show(t('settings.ws.saved')); },
+    });
   };
-  const useDefault = (k: Key) => reset.mutate([k], { onSuccess: (s) => setDraft({ ...draft, [k]: s.values[k] }) });
+  const useDefault = (k: Key) => reset.mutate([k], { onSuccess: (s) => { setDraft({ ...draft, [k]: s.values[k] }); applyTheme(s.values.theme); } });
 
   /** A labelled setting with its default and a way back to it. */
   const row = (k: Key, label: MessageKey, input: ReactNode, hint?: MessageKey, shown?: string) => (
@@ -78,6 +82,9 @@ export function WorkspaceSettingsForm({ tab }: { tab: SettingsTab }) {
           </div>
         </>
       )}
+      {tab === 'appearance' && row('theme', 'settings.ws.theme', (
+        <ThemeEditor value={draft.theme} onChange={(theme) => set('theme', theme)} error={errors.theme} />
+      ), 'settings.ws.themeHint', `${defaults.theme.action}, ${defaults.theme.accent}`)}
       {tab === 'security' && (
         <>
           {row('session_timeout', 'settings.ws.session_timeout', num('session_timeout'), 'settings.ws.session_timeoutHint')}
@@ -135,3 +142,70 @@ const describePolicy = (p: WorkspaceSettingValues['password_policy']) =>
   [`${p.min_length}+`, p.uppercase && 'A-Z', p.lowercase && 'a-z', p.digit && '0-9', p.symbol && '#'].filter(Boolean).join(', ');
 const describeSearch = (s: WorkspaceSettingValues['global_search']) =>
   [s.assets && 'assets', s.documents && 'documents', `${s.per_group}`].filter(Boolean).join(', ');
+
+/** Shows a saved theme right away, without a reload. */
+function applyTheme(theme: Theme | undefined) {
+  if (!theme) return;
+  document.documentElement.style.setProperty('--c-action', theme.action);
+  document.documentElement.style.setProperty('--c-primary', theme.accent);
+}
+
+/** WCAG contrast of a colour against white. */
+export function contrastOnWhite(hex: string): number {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return 0;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+}
+
+function ThemeEditor({ value, onChange, error }: { value: Theme; onChange: (theme: Theme) => void; error?: string }) {
+  const { t } = useI18n();
+  const colour = (k: 'action' | 'accent', label: MessageKey) => (
+    <label className="ws-colour">
+      <span>{t(label)}</span>
+      <span className="ws-colour-pair">
+        <input type="color" value={value[k]} aria-label={t(label)} onChange={(e) => onChange({ ...value, [k]: e.target.value })} />
+        <input className="input mono" value={value[k]} maxLength={7} aria-label={`${t(label)} (hex)`}
+          onChange={(e) => onChange({ ...value, [k]: e.target.value.trim() })} />
+      </span>
+    </label>
+  );
+  const logo = (k: 'logo' | 'logo_inverse' | 'logo_mark' | 'favicon', label: MessageKey) => (
+    <label className="field ws-logo">
+      <span>{t(label)}</span>
+      <span className={`ws-logo-row${k === 'logo_inverse' ? ' is-dark' : ''}`}>
+        <input className="input mono" placeholder={t('settings.ws.logoBuiltIn')} value={value[k] ?? ''}
+          onChange={(e) => onChange({ ...value, [k]: e.target.value || null })} />
+        {value[k] && <img src={value[k]!} alt="" />}
+      </span>
+    </label>
+  );
+  const ratio = contrastOnWhite(value.action);
+  return (
+    <div className="ws-theme">
+      <div className="ws-theme-colours">
+        {colour('action', 'settings.ws.themeAction')}
+        {colour('accent', 'settings.ws.themeAccent')}
+      </div>
+      {ratio > 0 && ratio < 4.5 && (
+        <p className="form-error" role="alert">{t('settings.ws.themeContrast', { ratio: ratio.toFixed(1) })}</p>
+      )}
+      <div className="ws-theme-preview" aria-label={t('settings.ws.themePreview')} role="img"
+        style={{ ['--c-action' as string]: value.action, ['--c-primary' as string]: value.accent }}>
+        <span className="ws-theme-nav">{t('settings.ws.themePreviewMenu')}</span>
+        <span className="btn btn-primary btn-sm">{t('settings.ws.themePreviewButton')}</span>
+        <span className="ws-theme-link">{t('settings.ws.themePreviewLink')}</span>
+      </div>
+      <div className="ws-theme-logos">
+        {logo('logo', 'settings.ws.themeLogo')}
+        {logo('logo_inverse', 'settings.ws.themeLogoInverse')}
+        {logo('logo_mark', 'settings.ws.themeLogoMark')}
+        {logo('favicon', 'settings.ws.themeFavicon')}
+      </div>
+      {error && <span className="form-error" role="alert">{error}</span>}
+    </div>
+  );
+}

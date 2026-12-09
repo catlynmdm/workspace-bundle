@@ -24,7 +24,7 @@ export function FolderTree(props: Props) {
         <h2 className="dam-h">{d('folders')}</h2>
         {props.onNew && (
           <button type="button" className="icon-btn" aria-label={d('newFolder')} title={d('newFolder')} onClick={() => props.onNew?.({ id: props.current, name: '' })}>
-            <span aria-hidden>+</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
           </button>
         )}
       </div>
@@ -32,7 +32,7 @@ export function FolderTree(props: Props) {
         <li role="treeitem" aria-selected={props.current === 1} aria-level={1}>
           <FolderDrop id={1} onDropAssets={props.onDropAssets}>
             <button type="button" className={`dam-folder${props.current === 1 ? ' is-on' : ''}`} onClick={() => props.onOpen({ id: 1, name: '' })}>
-              <DamIcon name="stack" /> <span className="dam-folder-name">{d('all')}</span>
+              <DamIcon name="stack" size={18} /> <span className="dam-folder-name">{d('all')}</span>
             </button>
           </FolderDrop>
         </li>
@@ -55,15 +55,15 @@ function Node({ folder, depth, ...props }: Props & { folder: AssetFolder; depth:
     <>
       <li role="treeitem" aria-selected={on} aria-level={depth + 1} aria-expanded={folder.hasChildren ? open : undefined}>
         <FolderDrop id={folder.id} onDropAssets={props.onDropAssets}>
-          <div className={`dam-folder-row${on ? ' is-on' : ''}`} style={{ paddingLeft: depth * 14 }}>
+          <div className={`dam-folder-row${on ? ' is-on' : ''}`} style={{ paddingLeft: (depth - 1) * 16 }}>
+            <button type="button" className={`dam-folder${on ? ' is-on' : ''}`} onClick={() => props.onOpen({ id: folder.id, name: folder.name })} title={folder.path}>
+              <DamIcon name="folderSolid" size={18} /> <span className="dam-folder-name">{folder.name}</span>
+            </button>
             {folder.hasChildren ? (
               <button type="button" className="dam-twist" aria-label={d(open ? 'collapse' : 'expand', { name: folder.name })} onClick={() => setOpen(!open)}>
-                {open ? '▾' : '▸'}
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transform: open ? 'rotate(90deg)' : undefined, transition: 'transform .15s' }}><path d="M9 6l6 6-6 6" /></svg>
               </button>
-            ) : <span className="dam-twist" />}
-            <button type="button" className={`dam-folder${on ? ' is-on' : ''}`} onClick={() => props.onOpen({ id: folder.id, name: folder.name })} title={folder.path}>
-              <DamIcon name="folder" /> <span className="dam-folder-name">{folder.name}</span>
-            </button>
+            ) : null}
             {props.onNew && props.onRename && props.onDelete && <Menu.Root modal={false}>
               <Menu.Trigger asChild>
                 <button type="button" className="icon-btn dam-folder-more" aria-label={d('folderActions', { name: folder.name })}><DamIcon name="more" /></button>

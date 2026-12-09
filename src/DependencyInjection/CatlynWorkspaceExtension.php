@@ -50,6 +50,7 @@ class CatlynWorkspaceExtension extends ConfigurableExtension implements PrependE
             ? ['username' => (string) $demo['username'], 'password' => (string) ($demo['password'] ?? '')]
             : null);
         $container->setParameter('catlyn_workspace.global_search', $mergedConfig['global_search']);
+        $container->setParameter('catlyn_workspace.theme', $mergedConfig['theme']);
 
         $container->registerForAutoconfiguration(\Vezo\CatlynWorkspaceBundle\Menu\MenuProviderInterface::class)
             ->addTag('catlyn_workspace.menu_provider');

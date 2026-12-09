@@ -655,7 +655,7 @@
   margin-bottom: 10px;
 }
 .field-tabs .tab-count {
-  opacity: 0.75;
+  opacity: 0.85; /* stays above 4.5:1 on the action colour */
 }
 .field-tabs-panel .rel-list {
   border: 0;
@@ -965,7 +965,7 @@ a.menu-item {
 }
 .cmatrix thead th {
   padding-top: 8px;
-  border-bottom: 2px solid var(--c-navy);
+  border-bottom: 2px solid var(--c-action);
   font-weight: 600;
   color: var(--text);
 }

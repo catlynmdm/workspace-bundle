@@ -25,6 +25,7 @@ use Vezo\CatlynWorkspaceBundle\Security\LoginAuthenticator;
 use Vezo\CatlynWorkspaceBundle\Security\LoginTarget;
 use Vezo\CatlynWorkspaceBundle\Security\PasswordPolicy;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
+use Vezo\CatlynWorkspaceBundle\Settings\WorkspaceSettings;
 
 /**
  * Serves the single-page app. Every non-API path under the prefix returns the same shell;
@@ -42,9 +43,8 @@ class WorkspaceController extends AbstractController
         private LoginTarget $target,
         private PreferenceRepository $preferences,
         private AssetStorage $assetStorage,
-        private string $appTitle,
+        private WorkspaceSettings $settings,
         private string $routePrefix,
-        private int $defaultPageSize,
         private array $frontendExtensions,
         private array $ssoButtons,
         private ?array $demoLogin = null,
@@ -142,19 +142,24 @@ class WorkspaceController extends AbstractController
 
     private function shell(string $language, array $bootstrap): Response
     {
+        // read per request, so a saved setting shows at once, also on long-running servers
+        $title = (string) $this->settings->get('title');
+        $theme = (array) $this->settings->get('theme');
         $response = $this->render('@CatlynWorkspace/workspace.html.twig', [
-            'title' => $this->appTitle,
+            'title' => $title,
             'language' => $language,
             'assets' => $this->assets(),
+            'theme' => $theme,
             'bootstrap' => array_replace([
-                'title' => $this->appTitle,
+                'title' => $title,
+                'theme' => $theme,
                 'basePath' => $this->routePrefix,
                 'apiBase' => $this->routePrefix . '/api/v1',
                 'language' => $language,
                 'locales' => Tool::getValidLanguages(),
                 'flags' => $this->flags(),
                 'assetStorage' => $this->assetStorage->kind(),
-                'defaultPageSize' => $this->defaultPageSize,
+                'defaultPageSize' => (int) $this->settings->get('default_page_size'),
                 'extensions' => array_values($this->frontendExtensions),
                 'passwordPolicy' => $this->policy->rules(),
                 'csrfToken' => '',

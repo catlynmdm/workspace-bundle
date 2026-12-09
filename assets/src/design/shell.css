@@ -223,7 +223,7 @@
   right: 0;
   bottom: -1px;
   height: 2px;
-  background: linear-gradient(90deg, var(--c-navy), var(--c-secondary) 60%, var(--c-primary));
+  background: linear-gradient(90deg, var(--c-action), var(--c-secondary) 60%, var(--c-primary));
 }
 .breadcrumb {
   flex: 1 0 auto;
@@ -366,7 +366,7 @@
   height: 32px;
   border-radius: 50%;
   font: 600 var(--fs-sm) var(--font);
-  color: var(--c-navy);
+  color: var(--c-action);
   background: #dbeafe;
 }
 .menu-icon-item {

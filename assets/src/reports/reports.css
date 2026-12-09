@@ -252,7 +252,7 @@
   min-width: 120px;
   padding: 8px 10px;
   border-radius: var(--radius);
-  background: var(--c-navy);
+  background: var(--c-action);
   color: #fff;
   font-size: var(--fs-sm);
   box-shadow: var(--shadow);

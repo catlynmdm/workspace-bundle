@@ -26,6 +26,7 @@ class WorkspaceSettings
         'upload_folder' => 'string',
         'max_upload_mb' => 'int',
         'global_search' => 'search',
+        'theme' => 'theme',
     ];
 
     /** @var array<string, mixed>|null */
@@ -111,6 +112,28 @@ class WorkspaceSettings
         $this->overrides = null;
     }
 
+    /** Colours as #rrggbb; logos as a path on this site or an http(s) URL, or empty for the built-in one. */
+    private function theme(array $value): array
+    {
+        $out = [];
+        foreach (['action', 'accent'] as $key) {
+            $colour = strtolower(trim((string) ($value[$key] ?? '')));
+            if (!preg_match('/^#[0-9a-f]{6}$/', $colour)) {
+                throw new \InvalidArgumentException('Enter colours as #rrggbb.');
+            }
+            $out[$key] = $colour;
+        }
+        foreach (['logo', 'logo_inverse', 'logo_mark', 'favicon'] as $key) {
+            $url = trim((string) ($value[$key] ?? ''));
+            if ($url !== '' && !preg_match('#^(/[^/\s]|https?://)\S*$#', $url)) {
+                throw new \InvalidArgumentException('Enter a path starting with / or an http(s) URL.');
+            }
+            $out[$key] = $url === '' ? null : $url;
+        }
+
+        return $out;
+    }
+
     private function write(array $overrides): void
     {
         if ($overrides) {
@@ -154,6 +177,7 @@ class WorkspaceSettings
                 'documents' => (bool) ($value['documents'] ?? false),
                 'per_group' => $int($value['per_group'] ?? 0, 1, 20),
             ] : throw new \InvalidArgumentException('Invalid search settings.'),
+            'theme' => is_array($value) ? $this->theme($value) : throw new \InvalidArgumentException('Invalid theme.'),
             default => throw new \InvalidArgumentException('Unknown setting.'),
         };
     }

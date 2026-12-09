@@ -82,7 +82,7 @@ export function Sidebar({ collapsed, mobile, open, suffix, onToggle, onNavigate 
         aria-hidden={mobile && !open ? true : undefined}
       >
         <NavLink to={`/${suffix}`} className="brand" aria-label={bootstrap.title} onClick={onNavigate}>
-          <img src={collapsed ? mark : logo} alt="Catlyn" />
+          <img src={collapsed ? (bootstrap.theme?.logo_mark ?? mark) : (bootstrap.theme?.logo ?? logo)} alt={bootstrap.title} />
         </NavLink>
         <nav className="nav" aria-label={t('nav.main')}>
           {menu.isLoading && <div className="nav-skeleton" />}

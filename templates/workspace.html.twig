@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ title }}</title>
-    <link rel="icon" type="image/png" href="/bundles/catlynadmin/img/favicon/favicon-32x32.png">
+    <link rel="icon" href="{{ theme.favicon ?? '/bundles/catlynworkspace/img/favicon.svg' }}">
     {% for css in assets.css %}
         <link rel="stylesheet" href="{{ css }}">
     {% endfor %}
+    {# the theme colours; everything else derives from them in tokens.css #}
+    <style>:root{--c-action:{{ theme.action|default('#1d4ed8') }};--c-primary:{{ theme.accent|default('#00d4ff') }}}</style>
 </head>
 <body>
     <div id="root"></div>

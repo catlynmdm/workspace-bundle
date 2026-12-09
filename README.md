@@ -148,6 +148,13 @@ catlyn_workspace:
         assets: true                 # asset file names
         documents: true              # document keys and page titles
         per_group: 5
+    theme:                           # look of the workspace; also editable under Settings → Appearance
+        action: '#1d4ed8'            # buttons, links, active menu item; keep 4.5:1 against white text
+        accent: '#00d4ff'            # thin highlights, e.g. the header line
+        logo: ~                      # /path or https:// URL; ~ keeps the built-in one
+        logo_inverse: ~              # logo on the dark login panel
+        logo_mark: ~                 # square mark for the collapsed sidebar
+        favicon: ~
     demo_login:                      # public demo only: shows this account on the login page
         { username: demo, password: demo }
     sso_buttons:                     # extra buttons on the login page, e.g. from an SSO bundle
@@ -164,7 +171,7 @@ parameters:
 ### Runtime settings
 
 The title, page size, session timeout, reset link lifetime, password rules, upload folder and
-size, and the global search can also be changed in the workspace, under *Settings* (needs
+size, the global search and the theme (colours and logos) can also be changed in the workspace, under *Settings* (needs
 `catlyn_workspace_manage_settings`). The YAML above gives the defaults; a change made in the
 workspace is stored in the settings store and wins over the file. Each setting shows its default
 and can go back to it. The base path stays in the config, because routes are built from it.

@@ -225,7 +225,7 @@
   background: #eef5fd;
 }
 .list-card .grid-header {
-  border-bottom: 2px solid var(--c-navy);
+  border-bottom: 2px solid var(--c-action);
 }
 .list-card .hcell {
   height: 38px;
@@ -240,7 +240,7 @@
   color: var(--muted);
 }
 .list-card .hcell.sorted .sort-ind {
-  color: var(--c-navy);
+  color: var(--c-action);
 }
 .list-card .body-row {
   height: auto;

@@ -27,6 +27,8 @@ class AdminAccessSubscriber implements EventSubscriberInterface
         private TokenStorageInterface $tokens,
         private Environment $twig,
         private string $routePrefix,
+        private string $appTitle = '',
+        private array $theme = [],
     ) {
     }
 
@@ -62,6 +64,8 @@ class AdminAccessSubscriber implements EventSubscriberInterface
         }
         $event->setResponse(new Response($this->twig->render('@CatlynWorkspace/admin_denied.html.twig', [
             'workspaceUrl' => ($this->routePrefix ?: '') . '/',
+            'title' => $this->appTitle,
+            'theme' => $this->theme,
             'language' => $catlynUser->getLanguage() ?: 'en',
         ]), Response::HTTP_FORBIDDEN));
     }

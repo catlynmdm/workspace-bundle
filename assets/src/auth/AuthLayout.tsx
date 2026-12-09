@@ -1,3 +1,4 @@
+import { bootstrap } from '../bootstrap';
 import type { ReactNode } from 'react';
 import { LocaleSelect } from '../components/Flag';
 import { useI18n } from '../i18n';
@@ -23,7 +24,7 @@ export function AuthLayout({
   return (
     <div className="auth">
       <aside className="auth-hero" style={{ backgroundImage: `url(${background})` }}>
-        <img className="auth-hero-logo" src={logoDark} alt="Catlyn" />
+        <img className="auth-hero-logo" src={bootstrap.theme?.logo_inverse ?? logoDark} alt={bootstrap.title} />
         <div className="auth-hero-body">
           <h2>{t('auth.heroTitle')}</h2>
           <p>{t('auth.heroText')}</p>
@@ -38,7 +39,7 @@ export function AuthLayout({
       <main className="auth-main">
         <div className="auth-card">
           <div className="auth-card-head">
-            <img className="auth-logo" src={logoLight} alt="Catlyn" />
+            <img className="auth-logo" src={bootstrap.theme?.logo ?? logoLight} alt={bootstrap.title} />
             <LocaleSelect label={t('auth.language')} value={language} onChange={onLanguage} locales={LANGUAGES} names={NAMES} small />
           </div>
           {children}

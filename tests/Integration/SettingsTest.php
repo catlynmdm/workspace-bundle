@@ -75,6 +75,29 @@ final class SettingsTest extends IntegrationTestCase
         self::assertSame([], $this->json()['changed']);
     }
 
+    public function testTheThemeIsCheckedAndReachesThePage(): void
+    {
+        [, $csrf] = $this->login([Permissions::MANAGE_SETTINGS]);
+        $this->call('GET', '/settings');
+        $theme = $this->json()['defaults']['theme'];
+
+        $bad = ['action' => 'blue', 'accent' => '#00d4ff', 'logo' => 'javascript:alert(1)'] + $theme;
+        self::assertSame(422, $this->call('PUT', '/settings', ['values' => ['theme' => $bad]], $csrf));
+        self::assertArrayHasKey('theme', $this->json()['errors']);
+
+        $good = ['action' => '#0f766e', 'logo' => '/media/acme.svg', 'favicon' => ''] + $theme;
+        self::assertSame(200, $this->call('PUT', '/settings', ['values' => ['theme' => $good]], $csrf));
+        self::assertSame('#0f766e', $this->json()['values']['theme']['action']);
+        self::assertNull($this->json()['values']['theme']['favicon'], 'an empty logo means the built-in one');
+
+        $this->client->request('GET', $this->url('/'));
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('--c-action:#0f766e', $html);
+        self::assertStringContainsString('/media/acme.svg', $html);
+
+        self::assertSame(200, $this->call('DELETE', '/settings', ['keys' => ['theme']], $csrf));
+    }
+
     public function testTheAccountHoldsTheProfile(): void
     {
         [$user, $csrf] = $this->login();

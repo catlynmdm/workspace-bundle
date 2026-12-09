@@ -23,8 +23,19 @@ export interface SsoButton {
   icon: string | null;
 }
 
+/** The look from the bundle config or Settings; null logos mean the built-in ones. */
+export interface Theme {
+  action: string;
+  accent: string;
+  logo: string | null;
+  logo_inverse: string | null;
+  logo_mark: string | null;
+  favicon: string | null;
+}
+
 export interface Bootstrap {
   title: string;
+  theme?: Theme;
   basePath: string;
   apiBase: string;
   /** Set only for users who may open the classic admin. */

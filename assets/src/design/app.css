@@ -65,7 +65,7 @@ a {
   padding: 5px 8px;
   font-size: var(--fs-sm);
   color: #fff;
-  background: var(--c-navy);
+  background: var(--c-action);
   border-radius: var(--radius-sm);
   z-index: 60;
 }
@@ -169,7 +169,7 @@ a {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--c-navy);
+  color: var(--c-action);
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(0, 212, 255, 0.1), rgba(59, 130, 246, 0.06));

@@ -21,7 +21,7 @@ export function SettingsPage() {
   const tabs: { id: Tab; label: string }[] = [
     ...(configure ? [{ id: 'classes' as const, label: t('settings.ws.tab.classes') }] : []),
     ...(manage
-      ? (['general', 'security', 'assets', 'search', 'transfer'] as const).map((id) => ({ id, label: t(`settings.ws.tab.${id}`) }))
+      ? (['general', 'appearance', 'security', 'assets', 'search', 'transfer'] as const).map((id) => ({ id, label: t(`settings.ws.tab.${id}`) }))
       : []),
   ];
   const asked = params.get('tab') as Tab | null;
@@ -37,7 +37,7 @@ export function SettingsPage() {
       </div>
       {tabs.length > 1 && <Tabs label={t('settings.title')} tabs={tabs} value={tab} onChange={(id) => setParams({ tab: id }, { replace: true })} />}
       {tab === 'classes' && <ClassCards />}
-      {(tab === 'general' || tab === 'security' || tab === 'assets' || tab === 'search') && <WorkspaceSettingsForm key={tab} tab={tab} />}
+      {(tab === 'general' || tab === 'appearance' || tab === 'security' || tab === 'assets' || tab === 'search') && <WorkspaceSettingsForm key={tab} tab={tab} />}
       {tab === 'transfer' && <ConfigTransfer />}
     </div>
   );

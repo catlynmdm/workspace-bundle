@@ -34,7 +34,7 @@ test('log in, filter the grid, open an object, edit a section and save', async (
   const key = (await firstRow.getByRole('checkbox').getAttribute('aria-label'))?.replace(/^Select /, '') ?? '';
   await page.getByRole('searchbox', { name: 'Search' }).or(page.getByLabel('Search', { exact: true })).first().fill(key);
   await expect(page).toHaveURL(new RegExp(`[?&]q=${encodeURIComponent(key)}`));
-  await expect(page.getByText(/objects? match the current filters/)).toBeVisible();
+  await expect(page.getByText(/(object matches|objects match) the current filters/)).toBeVisible();
   await expect(total).not.toHaveText(unfiltered ?? '');
 
   // open the first object
