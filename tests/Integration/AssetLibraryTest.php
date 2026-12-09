@@ -279,6 +279,44 @@ final class AssetLibraryTest extends IntegrationTestCase
         self::assertSame(404, $this->call('POST', "/asset-library/uploads/$id/complete", [], $other));
     }
 
+    public function testALargeUploadBecomesTheAssetInAJob(): void
+    {
+        $csrf = $this->login();
+        // the test config moves uploads over 1 MB to a job
+        $data = str_repeat('0123456789abcdef', 96 * 1024);
+        $id = $this->chunked('large.txt', $data, 1024 * 1024, $csrf);
+
+        self::assertSame(202, $this->call('POST', "/asset-library/uploads/$id/complete", [], $csrf));
+        $job = $this->json()['job'];
+        self::assertSame(['asset_upload', 1, 'queued', 'large.txt'], [$job['type'], $job['total'], $job['status'], $job['label']]);
+
+        $this->service(RunJobHandler::class)(new RunJobMessage($job['id']));
+        $this->call('GET', '/jobs/' . $job['id']);
+        $done = $this->json()['job'];
+        self::assertSame(['done', 1, 0], [$done['status'], $done['processed'], $done['failed']]);
+        self::assertSame('large.txt', $done['asset']['filename']);
+        self::assertSame($data, Asset::getById($done['asset']['id'], ['force' => true])->getData());
+        self::assertSame(404, $this->call('POST', "/asset-library/uploads/$id/complete", [], $csrf), 'the parts are gone');
+
+        // a folder deleted while the job waits fails the job, and the parts still go
+        $sub = Asset\Service::createFolderByPath($this->root->getRealFullPath() . '/Gone');
+        $data = strrev($data);
+        self::assertSame(201, $this->call('POST', '/asset-library/uploads', ['name' => 'late.txt', 'size' => strlen($data), 'folderId' => $sub->getId()], $csrf));
+        $late = $this->json()['id'];
+        foreach (str_split($data, 1024 * 1024) as $i => $chunk) {
+            self::assertSame(200, $this->put("/asset-library/uploads/$late/$i", $chunk, $csrf));
+        }
+        self::assertSame(202, $this->call('POST', "/asset-library/uploads/$late/complete", [], $csrf));
+        $job = $this->json()['job'];
+        $sub->delete();
+        $this->service(RunJobHandler::class)(new RunJobMessage($job['id']));
+        $this->call('GET', '/jobs/' . $job['id']);
+        $failed = $this->json()['job'];
+        self::assertSame([1, 1, null], [$failed['processed'], $failed['failed'], $failed['asset']]);
+        self::assertStringContainsString('folder', $failed['errors'][0]['message']);
+        self::assertSame(404, $this->call('POST', "/asset-library/uploads/$late/complete", [], $csrf));
+    }
+
     public function testSeveralFilesArePackedIntoAZipByAJob(): void
     {
         $csrf = $this->login();

@@ -37,6 +37,7 @@ class CatlynWorkspaceExtension extends ConfigurableExtension implements PrependE
         $container->setParameter('catlyn_workspace.grid_thumbnail', $mergedConfig['grid_thumbnail']);
         $container->setParameter('catlyn_workspace.upload_folder', $mergedConfig['upload_folder']);
         $container->setParameter('catlyn_workspace.max_upload_mb', $mergedConfig['max_upload_mb']);
+        $container->setParameter('catlyn_workspace.upload_job_mb', $mergedConfig['upload_job_mb']);
         $container->setParameter('catlyn_workspace.asset_storage', $mergedConfig['asset_storage']);
         $container->setParameter('catlyn_workspace.frontend_extensions', $mergedConfig['frontend_extensions']);
         $container->setParameter('catlyn_workspace.export_dir', $mergedConfig['export_dir']);

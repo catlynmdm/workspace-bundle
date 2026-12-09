@@ -31,6 +31,7 @@ export function UploadList({ queue }: { queue: Queue }) {
               <span className="dam-upload-size muted small">{fileSize(u.size)}</span>
               <span className="dam-upload-state small">
                 {u.status === 'uploading' && `${Math.round(u.share * 100)}%`}
+                {u.status === 'processing' && <span className="muted" title={d('processingHint')}>{d('processing')}</span>}
                 {u.status === 'done' && <span className="dam-ok">✓</span>}
                 {u.status === 'cancelled' && d('cancelled')}
                 {u.status === 'skipped' && d('skipped')}
@@ -43,6 +44,7 @@ export function UploadList({ queue }: { queue: Queue }) {
               )}
             </div>
             {(u.status === 'uploading' || u.status === 'queued') && <progress max={1} value={u.share} aria-label={u.name} />}
+            {u.status === 'processing' && <progress aria-label={u.name} />}
             {u.status === 'duplicate' && (
               <div className="dam-dup" role="alertdialog" aria-label={d('dupTitle')}>
                 <p className="small"><strong>{d('dupTitle')}.</strong> {d('dupBody', { name: u.name })}</p>

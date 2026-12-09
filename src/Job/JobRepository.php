@@ -114,6 +114,7 @@ class JobRepository
             'errors' => $result['errors'] ?? [],
             'file' => $result['file'] ?? null,
             'message' => $result['message'] ?? null,
+            'asset' => $result['asset'] ?? null,
             'created' => (int) $row['created'],
             'finished' => $row['finished'] !== null ? (int) $row['finished'] : null,
         ];

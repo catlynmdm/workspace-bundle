@@ -9,6 +9,7 @@ use Catlyn\Model\Element\Service as ElementService;
 use Catlyn\Model\Element\Tag;
 use Catlyn\Model\User;
 use Catlyn\Model\Version;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Vezo\CatlynWorkspaceBundle\Asset\AssetLibrary;
 use Vezo\CatlynWorkspaceBundle\Asset\ChunkedUploads;
+use Vezo\CatlynWorkspaceBundle\Asset\NewAsset;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
 use Vezo\CatlynWorkspaceBundle\Job\JobService;
 
@@ -32,7 +34,14 @@ class AssetLibraryController extends AbstractApiController
     public const PERMISSION = 'assets';
 
 
-    public function __construct(private AssetLibrary $library, private int $maxUploadMb, private ChunkedUploads $uploads, private JobService $jobs)
+    public function __construct(
+        private AssetLibrary $library,
+        private int $maxUploadMb,
+        private ChunkedUploads $uploads,
+        private JobService $jobs,
+        #[Autowire('%catlyn_workspace.upload_job_mb%')]
+        private int $uploadJobMb,
+    )
     {
     }
 
@@ -168,15 +177,7 @@ class AssetLibraryController extends AbstractApiController
         } catch (ValidationFailed $e) {
             return $this->invalid($e);
         }
-        $probe = new Asset();
-        $probe->setParent($folder);
-        $probe->setFilename(ElementService::getValidKey($file->getClientOriginalName(), 'asset') ?: 'upload');
-        $asset = Asset::create($folder->getId(), [
-            'filename' => Asset\Service::getUniqueKey($probe),
-            'sourcePath' => $file->getPathname(),
-            'userOwner' => $user->getId(),
-            'userModification' => $user->getId(),
-        ]);
+        $asset = NewAsset::create($folder, $file->getClientOriginalName(), $file->getPathname(), $user);
 
         return $this->ok(['asset' => AssetLibrary::tile($asset)], Response::HTTP_CREATED);
     }
@@ -282,6 +283,7 @@ class AssetLibraryController extends AbstractApiController
     /**
      * Body: {duplicates?: ask|keep}. With "ask" (the default) a file that is already in the
      * library comes back as 409 with the matching assets, and the upload stays open.
+     * Files over upload_job_mb become the asset in a job: 202 with the job.
      */
     #[Route('/asset-library/uploads/{upload}/complete', name: 'catlyn_workspace_api_dam_upload_complete', requirements: ['upload' => '[a-f0-9]{32}'], methods: ['POST'])]
     public function completeUpload(string $upload, Request $request): JsonResponse
@@ -302,16 +304,13 @@ class AssetLibraryController extends AbstractApiController
                 return $this->ok(['error' => 'duplicate', 'message' => sprintf('%s is in the library already.', $meta['name']), 'duplicates' => $same], Response::HTTP_CONFLICT);
             }
         }
-        $probe = new Asset();
-        $probe->setParent($folder);
-        $probe->setFilename(ElementService::getValidKey($meta['name'], 'asset') ?: 'upload');
+        if ($meta['size'] > $this->uploadJobMb * 1024 * 1024) {
+            $job = $this->jobs->startOnIds('asset_upload', [(int) $folder->getId()], ['upload' => $upload], $user, $meta['name']);
+
+            return $this->ok(['job' => $job], Response::HTTP_ACCEPTED);
+        }
         try {
-            $asset = Asset::create($folder->getId(), [
-                'filename' => Asset\Service::getUniqueKey($probe),
-                'sourcePath' => $file,
-                'userOwner' => $user->getId(),
-                'userModification' => $user->getId(),
-            ]);
+            $asset = NewAsset::create($folder, $meta['name'], $file, $user);
         } finally {
             $this->uploads->remove($upload);
         }

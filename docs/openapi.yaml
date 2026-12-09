@@ -2352,10 +2352,12 @@ paths:
     post:
       tags: [Asset library]
       summary: Finish an upload; a file already in the library answers 409 unless duplicates is keep
+      description: A file larger than upload_job_mb (100 MB by default) becomes the asset in an asset_upload job; the answer is 202 with the job, whose asset is set when it is done.
       parameters: [{ name: upload, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
       requestBody: { content: { application/json: { schema: { type: object, properties: { duplicates: { type: string, enum: [ask, keep] } } } } } }
       responses:
         '201': { description: Created, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetTile' } } } } } }
+        '202': { $ref: '#/components/responses/Job' }
         '409': { description: Already in the library, content: { application/json: { schema: { type: object, properties: { error: { type: string, enum: [duplicate] }, message: { type: string }, duplicates: { type: array, items: { $ref: '#/components/schemas/AssetTile' } } } } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -3252,6 +3254,7 @@ components:
         errors: { type: array, items: { type: object, properties: { id: { type: integer }, message: { type: string } } } }
         file: { type: [string, 'null'] }
         message: { type: [string, 'null'] }
+        asset: { description: The asset an asset_upload job created, oneOf: [{ $ref: '#/components/schemas/AssetTile' }, { type: 'null' }] }
         created: { type: integer }
         finished: { type: [integer, 'null'] }
 

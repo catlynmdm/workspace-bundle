@@ -37,7 +37,9 @@ export function JobsMenu() {
   const title = (j: Job) => [t(`job.type.${j.type}` as MessageKey), j.label].filter(Boolean).join(' · ');
   // asset jobs have no class; their problems link to the asset library
   const errorLink = (j: Job, id: number) =>
-    j.payload.className ? `${bootstrap.basePath}/classes/${j.payload.className}/${id}` : `${bootstrap.basePath}/assets?asset=${id}`;
+    j.payload.className ? `${bootstrap.basePath}/classes/${j.payload.className}/${id}`
+      // an upload job's error names the target folder
+      : j.type === 'asset_upload' ? `${bootstrap.basePath}/assets?folder=${id}` : `${bootstrap.basePath}/assets?asset=${id}`;
 
   return (
     <>

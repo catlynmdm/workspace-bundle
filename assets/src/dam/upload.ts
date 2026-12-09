@@ -6,7 +6,16 @@ export type Duplicate = AssetTile & { path: string };
 
 export type UploadResult =
   | { kind: 'done'; asset: AssetTile }
-  | { kind: 'duplicate'; uploadId: string; duplicates: Duplicate[] };
+  | { kind: 'duplicate'; uploadId: string; duplicates: Duplicate[] }
+  // a large file: the server stores it in a background job, see followJob()
+  | { kind: 'job'; jobId: number };
+
+export interface UploadJob {
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+  asset?: AssetTile | null;
+  errors: { message: string }[];
+  message: string | null;
+}
 
 /** How the parts travel; swapped out in tests. */
 export interface Transport {
@@ -14,6 +23,7 @@ export interface Transport {
   part(id: string, index: number, data: Blob, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<void>;
   complete(id: string, duplicates: 'ask' | 'keep'): Promise<UploadResult>;
   cancel(id: string): Promise<void>;
+  job(id: number): Promise<UploadJob>;
 }
 
 const RETRIES = 3;
@@ -57,6 +67,20 @@ export async function chunkedUpload(
 }
 
 export const keepDuplicate = (uploadId: string, transport: Transport = http) => transport.complete(uploadId, 'keep');
+
+/** Waits for the job that stores a large upload; resolves with the new asset. */
+export async function followJob(jobId: number, opts: { signal?: AbortSignal; pollMs?: number; transport?: Transport } = {}): Promise<AssetTile> {
+  const t = opts.transport ?? http;
+  for (;;) {
+    if (opts.signal?.aborted) throw abortError();
+    const job = await t.job(jobId);
+    if (job.status === 'done' && job.asset) return job.asset;
+    if (job.status === 'done' || job.status === 'failed' || job.status === 'cancelled') {
+      throw new Error(job.errors[0]?.message ?? job.message ?? 'The file could not be stored.');
+    }
+    await new Promise((resolve) => setTimeout(resolve, opts.pollMs ?? 1500));
+  }
+}
 export const cancelUpload = (uploadId: string, transport: Transport = http) => transport.cancel(uploadId);
 
 const abortError = () => new DOMException('Upload cancelled', 'AbortError');
@@ -94,8 +118,8 @@ export const http: Transport = {
     }),
   complete: async (id, duplicates) => {
     try {
-      const r = await api<{ asset: AssetTile }>(`/asset-library/uploads/${id}/complete`, { method: 'POST', body: json({ duplicates }) });
-      return { kind: 'done', asset: r.asset };
+      const r = await api<{ asset?: AssetTile; job?: { id: number } }>(`/asset-library/uploads/${id}/complete`, { method: 'POST', body: json({ duplicates }) });
+      return r.job ? { kind: 'job', jobId: r.job.id } : { kind: 'done', asset: r.asset! };
     } catch (e) {
       const body = e instanceof ApiError ? (e.body as { error?: string; duplicates?: Duplicate[] } | undefined) : undefined;
       if (e instanceof ApiError && e.status === 409 && body?.error === 'duplicate') {
@@ -105,4 +129,5 @@ export const http: Transport = {
     }
   },
   cancel: (id) => api(`/asset-library/uploads/${id}`, { method: 'DELETE' }).then(() => undefined),
+  job: (id) => api<{ job: UploadJob }>(`/jobs/${id}`).then((r) => r.job),
 };

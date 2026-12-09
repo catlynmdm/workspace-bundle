@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cancelUpload, chunkedUpload, isAbort, keepDuplicate, type Duplicate } from './upload';
+import { cancelUpload, chunkedUpload, followJob, isAbort, keepDuplicate, type Duplicate, type UploadResult } from './upload';
 
-export type UploadStatus = 'queued' | 'uploading' | 'duplicate' | 'done' | 'error' | 'cancelled' | 'skipped';
+export type UploadStatus = 'queued' | 'uploading' | 'processing' | 'duplicate' | 'done' | 'error' | 'cancelled' | 'skipped';
 
 export interface UploadItem {
   key: number;
@@ -22,7 +22,8 @@ let nextKey = 1;
 /**
  * Files upload one after another in parts. A file already in the library waits for a
  * decision (upload anyway or skip) while the others go on; "for all" answers the rest
- * of the batch the same way. onSettled runs when nothing is left to do.
+ * of the batch the same way. A large file is stored by a server job ("processing") while
+ * the next file goes up. onSettled runs when nothing is left to do.
  */
 export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => string; onSettled: (done: number, total: number) => void }) {
   const [items, setItems] = useState<UploadItem[]>([]);
@@ -45,6 +46,16 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
     policy.current = null;
   }, []);
 
+  /** A finished upload, or the job that stores it; the queue does not wait for the job. */
+  const finished = useCallback((key: number, r: Exclude<UploadResult, { kind: 'duplicate' }>) => {
+    if (r.kind === 'done') return patch(key, { status: 'done', share: 1 });
+    patch(key, { status: 'processing', share: 1 });
+    const signal = jobs.current.find((j) => j.item.key === key)?.ctrl.signal;
+    void followJob(r.jobId, { signal })
+      .then(() => patch(key, { status: 'done' }), (e) => patch(key, isAbort(e) ? { status: 'cancelled' } : { status: 'error', error: (e as Error).message }))
+      .finally(settleIfIdle);
+  }, [patch, settleIfIdle]);
+
   const decide = useCallback(async (key: number, choice: 'keep' | 'skip') => {
     const job = jobs.current.find((j) => j.item.key === key);
     if (!job?.item.uploadId || job.item.status !== 'duplicate') return;
@@ -52,8 +63,8 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
     patch(key, { status: 'uploading' });
     try {
       if (choice === 'keep') {
-        await keepDuplicate(id);
-        patch(key, { status: 'done', share: 1 });
+        const r = await keepDuplicate(id);
+        if (r.kind !== 'duplicate') finished(key, r);
       } else {
         await cancelUpload(id);
         patch(key, { status: 'skipped' });
@@ -62,7 +73,7 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
       patch(key, { status: 'error', error: (e as Error).message });
     }
     settleIfIdle();
-  }, [patch, settleIfIdle]);
+  }, [finished, patch, settleIfIdle]);
 
   const run = useCallback(async () => {
     if (running.current) return;
@@ -72,8 +83,8 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
       patch(key, { status: 'uploading' });
       try {
         const r = await chunkedUpload(job.file, job.folder, { signal: job.ctrl.signal, onProgress: (share) => patch(key, { share }) });
-        if (r.kind === 'done') {
-          patch(key, { status: 'done', share: 1 });
+        if (r.kind !== 'duplicate') {
+          finished(key, r);
         } else {
           patch(key, { status: 'duplicate', duplicates: r.duplicates, uploadId: r.uploadId });
           if (policy.current) void decide(key, policy.current);
@@ -84,7 +95,7 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
     }
     running.current = false;
     settleIfIdle();
-  }, [decide, patch, settleIfIdle]);
+  }, [decide, finished, patch, settleIfIdle]);
 
   const add = useCallback((files: File[], folder: number) => {
     // a new batch starts clean: finished rows go
@@ -105,7 +116,8 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
 
   const cancel = useCallback((key: number) => {
     const job = jobs.current.find((j) => j.item.key === key);
-    if (!job) return;
+    // a file being stored by the server cannot be called back
+    if (!job || job.item.status === 'processing') return;
     if (job.item.status === 'duplicate') return void decide(key, 'skip');
     if (job.item.status === 'queued') patch(key, { status: 'cancelled' });
     job.ctrl.abort();

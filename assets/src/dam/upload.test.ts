@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
-import { chunkedUpload, isAbort, type Transport } from './upload';
+import { chunkedUpload, followJob, isAbort, type Transport, type UploadJob } from './upload';
 
 function fake(over: Partial<Transport> = {}) {
   const parts: [number, number][] = [];
@@ -12,6 +12,7 @@ function fake(over: Partial<Transport> = {}) {
     }),
     complete: vi.fn(async () => ({ kind: 'done' as const, asset: { id: 7 } as never })),
     cancel: vi.fn(async () => undefined),
+    job: vi.fn(async () => ({ status: 'done' as const, asset: null, errors: [], message: null })),
     ...over,
   };
   return { t, parts };
@@ -56,5 +57,28 @@ describe('chunkedUpload', () => {
     expect(isAbort(err)).toBe(true);
     expect(t.cancel).toHaveBeenCalledWith('u1');
     expect(t.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('followJob', () => {
+  const job = (over: Partial<UploadJob>): UploadJob => ({ status: 'running', errors: [], message: null, ...over });
+
+  it('waits for the job and gives the new asset', async () => {
+    const states = [job({ status: 'queued' }), job({}), job({ status: 'done', asset: { id: 9 } as never })];
+    const { t } = fake({ job: vi.fn(async () => states.shift()!) });
+    await expect(followJob(4, { transport: t, pollMs: 0 })).resolves.toEqual({ id: 9 });
+    expect(t.job).toHaveBeenCalledTimes(3);
+    expect(t.job).toHaveBeenCalledWith(4);
+  });
+
+  it('fails with the job error', async () => {
+    const { t } = fake({ job: vi.fn(async () => job({ status: 'done', errors: [{ message: 'The folder is gone.' }] })) });
+    await expect(followJob(4, { transport: t, pollMs: 0 })).rejects.toThrow('The folder is gone.');
+  });
+
+  it('stops when aborted', async () => {
+    const ctrl = new AbortController();
+    const { t } = fake({ job: vi.fn(async () => { ctrl.abort(); return job({}); }) });
+    expect(isAbort(await followJob(4, { transport: t, pollMs: 0, signal: ctrl.signal }).catch((e) => e))).toBe(true);
   });
 });

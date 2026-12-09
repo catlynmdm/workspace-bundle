@@ -133,6 +133,7 @@ catlyn_workspace:
     grid_thumbnail: catlyn_workspace_grid    # thumbnail config used in the grid
     upload_folder: '/Workspace uploads'
     max_upload_mb: 20
+    upload_job_mb: 100               # larger uploads are stored by a background job
     jobs_transport: catlyn_core      # null runs jobs during the request
     export_dir: '%kernel.project_dir%/var/catlyn-workspace-exports'
     frontend_extensions: []          # see "Other extension points"
