@@ -294,4 +294,29 @@ final class AuthTest extends IntegrationTestCase
         $this->client->getCookieJar()->clear();
         self::assertSame($this->url('/classes/Device'), $this->signIn($user->getName(), self::PASSWORD)[1]['redirect']);
     }
+
+    public function testThePageCanAskForTheCurrentTokens(): void
+    {
+        $user = $this->user([Permissions::ACCESS]);
+        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->request('GET', $this->url('/'));
+        preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $old);
+
+        $this->client->request('GET', $this->url('/api/v1/account/tokens'), [], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+        $tokens = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertNotEmpty($tokens['logoutToken']);
+        // the same tokens the page got: the session's current ones
+        self::assertSame($old[1], $tokens['csrfToken']);
+
+        $this->client->request('PUT', $this->url('/api/v1/preferences/sidebar'), [], [], [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_CATLYN_CSRF_TOKEN' => $tokens['csrfToken'],
+        ], json_encode(['value' => 'collapsed']));
+        self::assertSame(200, $this->client->getResponse()->getStatusCode());
+
+        $this->client->request('POST', $this->url('/logout'), ['_csrf_token' => $tokens['logoutToken']]);
+        self::assertSame(302, $this->client->getResponse()->getStatusCode());
+        $this->client->request('GET', $this->url('/api/v1/account/tokens'), [], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(401, $this->client->getResponse()->getStatusCode());
+    }
 }

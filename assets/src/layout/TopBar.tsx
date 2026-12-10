@@ -4,6 +4,7 @@ import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { appUrl, bootstrap } from '../bootstrap';
 import { savePreference, useChannels, useMenu } from '../api/hooks';
+import { ApiError, refreshTokens } from '../api/client';
 import { useI18n } from '../i18n';
 import { useChannelParam, useDataLocale } from '../useDataLocale';
 import { JobsMenu } from '../jobs/JobsMenu';
@@ -15,6 +16,19 @@ import { Flag, LocaleSelect } from '../components/Flag';
 const UI_LANGUAGES = ['en', 'de'];
 
 /** Section and page of the menu entry the current path belongs to. */
+/** Signs out with a fresh token: one from page load is stale once the classic admin was signed in to. */
+async function logout() {
+  try {
+    await refreshTokens();
+  } catch (e) {
+    // already signed out: the client is on its way to the login page
+    if (e instanceof ApiError && e.status === 401) return;
+  }
+  const form = document.getElementById('workspace-logout') as HTMLFormElement;
+  (form.elements.namedItem('_csrf_token') as HTMLInputElement).value = bootstrap.logoutToken ?? '';
+  form.submit();
+}
+
 function useCrumbs(): { section: string; item: string; path: string }[] {
   const { pathname } = useLocation();
   const menu = useMenu();
@@ -154,7 +168,7 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
               <Dropdown.Separator className="menu-sep" />
               <Dropdown.Item
                 className="menu-item menu-icon-item"
-                onSelect={() => (document.getElementById('workspace-logout') as HTMLFormElement).submit()}
+                onSelect={logout}
               >
                 <Icon name="logout" size={16} />
                 {t('app.logout')}
@@ -164,7 +178,7 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
         </Dropdown.Root>
       </div>
       <form id="workspace-logout" method="post" action={appUrl('/logout')} hidden>
-        <input type="hidden" name="_csrf_token" value={bootstrap.logoutToken ?? ''} />
+        <input type="hidden" name="_csrf_token" defaultValue={bootstrap.logoutToken ?? ''} />
       </form>
       <PasswordDialog open={dialog === 'password'} onClose={() => setDialog(null)} />
     </header>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vezo\CatlynWorkspaceBundle\Controller\Api;
 
+use Catlyn\Bundle\AdminBundle\Security\CsrfProtectionHandler;
 use Catlyn\Model\User;
 use Catlyn\Security\User\User as SecurityUser;
 use Catlyn\Tool\Authentication;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Vezo\CatlynWorkspaceBundle\Security\PasswordPolicy;
 
 /** The signed-in user's own account: profile, two-factor sign-in. Password: see AuthController. */
@@ -55,6 +57,21 @@ class AccountController extends AbstractApiController
         $user->save();
 
         return $this->ok(['account' => $this->document($user)]);
+    }
+
+    /**
+     * The session's current tokens. Signing in elsewhere in the same browser (the classic
+     * admin) renews them, so the page asks again instead of failing with a stale one.
+     */
+    #[Route('/account/tokens', name: 'catlyn_workspace_api_account_tokens', methods: ['GET'])]
+    public function tokens(Request $request, CsrfProtectionHandler $csrf, CsrfTokenManagerInterface $tokens): JsonResponse
+    {
+        $this->account($request);
+
+        return $this->ok([
+            'csrfToken' => $csrf->getCsrfToken($request->getSession()),
+            'logoutToken' => $tokens->getToken('catlyn_workspace_logout')->getValue(),
+        ]);
     }
 
     /** A new secret to scan; it only takes effect once a code from it is confirmed. */

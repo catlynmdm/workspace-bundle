@@ -290,6 +290,22 @@ paths:
         '200': { $ref: '#/components/responses/Account' }
         '422': { $ref: '#/components/responses/Invalid' }
 
+  /account/tokens:
+    get:
+      tags: [Account]
+      summary: The session's current CSRF and sign-out tokens
+      description: Signing in to the classic admin in the same browser renews them; a page loaded before that asks here instead of failing with stale ones.
+      responses:
+        '200':
+          description: Current tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  csrfToken: { type: string, description: 'send as `x-catlyn-csrf-token` on writes' }
+                  logoutToken: { type: string, description: 'send as `_csrf_token` to `POST /app/logout`' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /account/2fa/setup:
     post:
       tags: [Account]

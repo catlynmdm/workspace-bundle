@@ -17,7 +17,20 @@ function url(path: string, query?: Query): string {
   return `${bootstrap.apiBase}${path}${qs ? `?${qs}` : ''}`;
 }
 
-export async function api<T>(path: string, init: RequestInit & { query?: Query } = {}): Promise<T> {
+/**
+ * Asks the server for the session's current tokens. Signing in to the classic admin in the
+ * same browser renews them, so a page loaded before that would otherwise fail every write.
+ */
+export async function refreshTokens(): Promise<void> {
+  const tokens = await api<{ csrfToken: string; logoutToken: string }>('/account/tokens');
+  bootstrap.csrfToken = tokens.csrfToken;
+  bootstrap.logoutToken = tokens.logoutToken;
+}
+
+const isCsrfFailure = (status: number, body: unknown) =>
+  status === 403 && /csrf/i.test(String((body as { message?: string } | null)?.message ?? ''));
+
+export async function api<T>(path: string, init: RequestInit & { query?: Query } = {}, retried = false): Promise<T> {
   const { query, ...rest } = init;
   const response = await fetch(url(path, query), {
     credentials: 'same-origin',
@@ -39,6 +52,10 @@ export async function api<T>(path: string, init: RequestInit & { query?: Query }
   }
 
   const body = response.headers.get('content-type')?.includes('json') ? await response.json() : null;
+  if (!retried && isCsrfFailure(response.status, body)) {
+    await refreshTokens();
+    return api<T>(path, init, true);
+  }
   if (!response.ok) {
     const message = (body && (body.message || body.error)) || response.statusText;
     throw new ApiError(response.status, String(message), body);
