@@ -9,6 +9,9 @@
     {% for css in assets.css %}
         <link rel="stylesheet" href="{{ css }}">
     {% endfor %}
+    {% for js in assets.preload ?? [] %}
+        <link rel="modulepreload" href="{{ js }}">
+    {% endfor %}
     {# the theme colours; everything else derives from them in tokens.css #}
     <style>:root{--c-action:{{ theme.action|default('#1d4ed8') }};--c-primary:{{ theme.accent|default('#00d4ff') }}}</style>
 </head>

@@ -34,6 +34,8 @@ class WorkspaceController extends AbstractController
 {
     private const MANIFEST = '/../../public/build/.vite/manifest.json';
     private const ENTRY = 'src/main.tsx';
+    /** The signed-in workspace, imported by the entry once it sees a user. */
+    private const APP = 'src/App.tsx';
 
     public function __construct(
         private TokenStorageInterface $tokens,
@@ -147,7 +149,7 @@ class WorkspaceController extends AbstractController
         $response = $this->render('@CatlynWorkspace/workspace.html.twig', [
             'title' => $title,
             'language' => $language,
-            'assets' => $this->assets(),
+            'assets' => $this->assets(($bootstrap['user'] ?? null) !== null),
             'theme' => $theme,
             'bootstrap' => array_replace([
                 'title' => $title,
@@ -182,20 +184,46 @@ class WorkspaceController extends AbstractController
         return !$token instanceof TwoFactorTokenInterface && $user instanceof SecurityUser ? $user->getUser() : null;
     }
 
-    /** JS/CSS files of the Vite build for the entry point. */
-    private function assets(): array
+    /**
+     * JS/CSS files of the Vite build for the entry point. Chunks it imports are preloaded;
+     * signed in, so is the workspace chunk the entry loads at once, with its CSS.
+     */
+    private function assets(bool $signedIn): array
     {
         $file = __DIR__ . self::MANIFEST;
         if (!is_file($file)) {
-            return ['js' => [], 'css' => [], 'missing' => true];
+            return ['js' => [], 'css' => [], 'preload' => [], 'missing' => true];
         }
         $manifest = json_decode((string) file_get_contents($file), true);
         $entry = $manifest[self::ENTRY] ?? null;
         $base = '/bundles/catlynworkspace/build/';
 
+        $css = $preload = $seen = [];
+        $walk = static function (string $key) use (&$walk, $manifest, &$css, &$preload, &$seen): void {
+            if (isset($seen[$key]) || !isset($manifest[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+            foreach ($manifest[$key]['imports'] ?? [] as $import) {
+                $walk($import);
+            }
+            foreach ($manifest[$key]['css'] ?? [] as $style) {
+                $css[$style] = true;
+            }
+            if ($key !== self::ENTRY) {
+                $preload[$manifest[$key]['file']] = true;
+            }
+        };
+        $walk(self::ENTRY);
+        if ($signedIn) {
+            $walk(self::APP);
+        }
+        $url = static fn (string $path) => $base . $path;
+
         return [
             'js' => $entry ? [$base . $entry['file']] : [],
-            'css' => array_map(static fn ($css) => $base . $css, $entry['css'] ?? []),
+            'css' => array_map($url, array_keys($css)),
+            'preload' => array_map($url, array_keys($preload)),
             'missing' => $entry === null,
         ];
     }

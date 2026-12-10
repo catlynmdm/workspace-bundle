@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { appUrl } from '../bootstrap';
 import { savePreference } from '../api/hooks';
@@ -37,7 +37,10 @@ export function AppShell() {
       <div className="main">
         <TopBar suffix={suffix} mobile={sidebar.mobile} onMenu={() => sidebar.setDrawerOpen(true)} />
         <main className="content">
-          <Outlet />
+          {/* pages in chunks of their own show an empty content area while they load */}
+          <Suspense fallback={<div aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
         </main>
         <CommandPalette locale={locale} />
       </div>
