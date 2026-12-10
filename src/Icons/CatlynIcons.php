@@ -44,7 +44,7 @@ final class CatlynIcons
         'picture' => 'media', 'image' => 'media', 'gallery' => 'gallery', 'camera' => 'media', 'video_file' => 'video', 'film' => 'video',
         'genealogy' => 'category', 'tree_structure' => 'category', 'flow_chart' => 'workflow', 'org_unit' => 'category',
         'shipped' => 'shipping', 'in_transit' => 'shipping', 'package' => 'product', 'box' => 'product', 'product' => 'product',
-        'shop' => 'store', 'home' => 'home', 'department' => 'store', 'factory' => 'supplier', 'factory_breakdown' => 'supplier',
+        'shop' => 'product', 'home' => 'home', 'department' => 'store', 'factory' => 'supplier', 'factory_breakdown' => 'supplier',
         'multiple_devices' => 'device', 'electronics' => 'device', 'iphone' => 'device', 'phone' => 'device', 'tablet_android' => 'device',
         'monitor' => 'display', 'display' => 'display', 'tv' => 'display', 'electrical_sensor' => 'battery', 'charge_battery' => 'battery',
         'full_battery' => 'battery', 'ruler' => 'dimensions', 'tag' => 'tag', 'bookmark' => 'tag', 'barcode' => 'barcode',
