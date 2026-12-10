@@ -91,7 +91,7 @@ export function Sidebar({ collapsed, mobile, open, suffix, onToggle, onNavigate 
               {collapsed ? (
                 <hr className="nav-rule" />
               ) : (
-                <div className="nav-heading">{label(`nav.section.${section.id}`)}</div>
+                <div className="nav-heading">{section.label ?? label(`nav.section.${section.id}`)}</div>
               )}
               <ul>
                 {section.items.map((item) => (

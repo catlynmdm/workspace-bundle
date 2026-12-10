@@ -25,7 +25,7 @@ function useCrumbs(): { section: string; item: string; path: string }[] {
       if (!item.path) continue;
       const hit = item.path === '/' ? pathname === '/' : pathname === item.path || pathname.startsWith(`${item.path}/`);
       if (hit && (!best || item.path.length > best.path.length)) {
-        best = { section: label(`nav.section.${section.id}`), item: label(item.label), path: item.path };
+        best = { section: section.label ?? label(`nav.section.${section.id}`), item: label(item.label), path: item.path };
       }
     }
   }

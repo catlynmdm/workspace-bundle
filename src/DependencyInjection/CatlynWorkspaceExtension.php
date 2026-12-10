@@ -46,6 +46,7 @@ class CatlynWorkspaceExtension extends ConfigurableExtension implements PrependE
         $container->setParameter('catlyn_workspace.reset_token_ttl', $mergedConfig['reset_token_ttl']);
         $container->setParameter('catlyn_workspace.password_policy', $mergedConfig['password_policy']);
         $container->setParameter('catlyn_workspace.sso_buttons', $mergedConfig['sso_buttons']);
+        $container->setParameter('catlyn_workspace.menu_sections', $mergedConfig['menu_sections']);
         $demo = $mergedConfig['demo_login'] ?? [];
         $container->setParameter('catlyn_workspace.demo_login', !empty($demo['username'])
             ? ['username' => (string) $demo['username'], 'password' => (string) ($demo['password'] ?? '')]

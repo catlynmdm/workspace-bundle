@@ -439,6 +439,8 @@ export interface MenuItemData {
 
 export interface MenuSection {
   id: string;
+  /** set by catlyn_workspace.menu_sections; otherwise the heading is nav.section.<id> */
+  label?: string;
   items: MenuItemData[];
 }
 
