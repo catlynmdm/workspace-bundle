@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { Icon } from '../layout/icons';
 import { getFieldTypeUi, resolveFieldUi, Empty } from '../fields/registry';
 import { SectionHead } from './SectionHead';
+import { catlynIcon } from '../components/catlynIcons';
 
 interface Props {
   payload: DetailPayload;
@@ -47,7 +48,7 @@ export function HistoryCard({ payload, workflows, locale, onPublish, busy }: Pro
 
   return (
     <section id="section-_history" className="detail-section" aria-labelledby="h-_history">
-      <SectionHead id="_history" icon="/bundles/catlynadmin/img/flat-color-icons/clock.svg" title={t(workflows.length ? 'history.title' : 'history.titleNoWorkflow')} sub={workflows.length ? t('history.subWorkflow') : t('history.sub')} />
+      <SectionHead id="_history" icon={catlynIcon('history')} title={t(workflows.length ? 'history.title' : 'history.titleNoWorkflow')} sub={workflows.length ? t('history.subWorkflow') : t('history.sub')} />
       <div className="section-body">
         {workflows.map((w) => {
           const activeIndex = w.places.findIndex((p) => p.active);

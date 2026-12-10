@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ApiError } from '../api/client';
 import { bootstrap } from '../bootstrap';
-import { Flag } from '../components/Flag';
 import { useI18n } from '../i18n';
 import { downloadUrl, useAssetDetail, useDeleteAsset, useReplaceFile, useRestoreVersion, useUpdateAsset } from './api';
 import { MetaInput, metaChanges, metaLabel, TagEditor } from './controls';
@@ -257,7 +256,7 @@ function MetadataTab({ asset, toast }: { asset: AssetDetail; toast: Toast }) {
             <button type="button" role="tab" aria-selected={lang === ''} className={lang === '' ? 'is-on' : ''} onClick={() => setLang('')}>{d('allLanguages')}</button>
             {locales.map((l) => (
               <button key={l} type="button" role="tab" aria-selected={l === lang} className={l === lang ? 'is-on' : ''} onClick={() => setLang(l)}>
-                <Flag locale={l} size={14} /> {l.toUpperCase()}
+                {l.toUpperCase()}
               </button>
             ))}
           </div>

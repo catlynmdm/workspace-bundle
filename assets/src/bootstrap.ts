@@ -44,8 +44,6 @@ export interface Bootstrap {
   logoutToken?: string;
   language: string;
   locales: string[];
-  /** flag image of each language, as the classic admin shows it */
-  flags?: Record<string, string>;
   /** where asset files live, for the storage icon */
   assetStorage?: 'local' | 's3' | 'azure' | 'other';
   defaultPageSize?: number;

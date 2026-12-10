@@ -1,44 +1,25 @@
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { bootstrap } from '../bootstrap';
 
-/**
- * Language flags, the ones the classic admin shows. The server picks the file for each
- * language it knows (bootstrap.flags); others fall back to the flag of the region part
- * ("de_CH" → ch) or to the language code itself.
- */
-const BASE = '/bundles/catlynadmin/img/flags';
+/** The tones of the Catlyn icons; a language keeps the same one everywhere. */
+const TONES = ['blue', 'teal', 'violet', 'amber', 'rose', 'green', 'cyan', 'slate'] as const;
 
-export function flagUrl(locale: string): string {
-  const known = bootstrap.flags?.[locale];
-  if (known) return known;
-  const [lang, region] = locale.toLowerCase().split(/[_-]/);
-  return `${BASE}/countries/${region ?? (lang === 'en' ? 'gb' : lang)}.svg`;
+function tone(code: string): string {
+  let h = 0;
+  for (const ch of code) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return TONES[h % TONES.length];
 }
 
-export function Flag({ locale, size = 16 }: { locale: string; size?: number }) {
-  return (
-    <img
-      className="flag"
-      src={flagUrl(locale)}
-      alt=""
-      width={size}
-      height={Math.round(size * 0.75)}
-      onError={(e) => {
-        const img = e.currentTarget;
-        if (!img.src.endsWith('_unknown.svg')) img.src = `${BASE}/countries/_unknown.svg`;
-      }}
-    />
-  );
+/** Catlyn's language mark: the language code on a tinted badge (no flags, a language isn't a country). */
+export function Flag({ locale }: { locale: string; size?: number }) {
+  const lang = locale.split(/[_-]/)[0].toUpperCase();
+  return <span className={`flag lang-mark tone-${tone(lang)}`} aria-hidden>{lang}</span>;
 }
 
-/** Flag and code, e.g. for table headers and chips. */
+/** The locale as a badge, e.g. for table headers and chips. */
 export function LocaleLabel({ locale }: { locale: string }) {
-  return (
-    <span className="locale-label">
-      <Flag locale={locale} />
-      {locale.toUpperCase()}
-    </span>
-  );
+  const lang = locale.split(/[_-]/)[0].toUpperCase();
+  return <span className={`lang-mark tone-${tone(lang)}`}>{locale.replace('_', '-').toUpperCase()}</span>;
 }
 
 export interface LocaleOption {
@@ -66,8 +47,7 @@ export function LocaleSelect({ value, onChange, label, locales, options, names, 
   return (
     <Dropdown.Root>
       <Dropdown.Trigger className={`locale-select${small ? ' is-small' : ''}`} aria-label={`${label}: ${text(current)}`} disabled={disabled}>
-        {current.locale && <Flag locale={current.locale} />}
-        <span>{text(current)}</span>
+        {current.locale ? <Flag locale={current.locale} /> : <span>{text(current)}</span>}
         <svg width="10" height="10" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 9l6 6 6-6" />
         </svg>
@@ -78,9 +58,8 @@ export function LocaleSelect({ value, onChange, label, locales, options, names, 
           <Dropdown.RadioGroup value={value} onValueChange={onChange}>
             {items.map((o) => (
               <Dropdown.RadioItem key={o.value} value={o.value} className={`menu-item locale-item${o.value === value ? ' is-current' : ''}`}>
-                {o.locale ? <Flag locale={o.locale} /> : <span className="flag flag-none" aria-hidden />}
-                <span className="grow">{o.locale && names?.[o.locale] ? names[o.locale] : text(o)}</span>
-                {o.locale && names?.[o.locale] && <span className="muted small">{o.locale.toUpperCase()}</span>}
+                {o.locale ? <LocaleLabel locale={o.locale} /> : <span className="flag flag-none" aria-hidden />}
+                <span className="grow">{o.locale ? names?.[o.locale] : text(o)}</span>
               </Dropdown.RadioItem>
             ))}
           </Dropdown.RadioGroup>

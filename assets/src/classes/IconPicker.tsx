@@ -16,11 +16,11 @@ const useIcons = (enabled: boolean) =>
 
 const nameOf = (path: string) => path.replace(/^.*\//, '').replace(/\.svg$/, '').replace(/[-_]/g, ' ');
 
-/** An icon from the admin's icon sets, or any image path typed in. */
+/** An icon from Catlyn's icon set, or any image path typed in. */
 export function IconPicker({ id, value, disabled, onChange }: { id: string; value: string | null; disabled: boolean; onChange: (v: string | null) => void }) {
   const { c } = useClassText();
   const [open, setOpen] = useState(false);
-  const [set, setSet] = useState('color');
+  const [set, setSet] = useState('objects');
   const [q, setQ] = useState('');
   const icons = useIcons(open);
   const list = useMemo(() => {

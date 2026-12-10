@@ -2132,19 +2132,35 @@ select:disabled {
   background: var(--surface-hover);
 }
 
-/* language flags (the classic admin's set) */
-.flag {
-  display: inline-block;
+/* language marks: the code on a tinted badge, in the tones of the Catlyn icons */
+.lang-mark {
+  display: inline-flex;
   flex: none;
-  object-fit: cover;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
-  vertical-align: -2px;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: var(--lang-ink);
+  background: var(--lang-tint);
 }
+.tone-blue { --lang-ink: #1d4ed8; --lang-tint: #dbeafe; }
+.tone-cyan { --lang-ink: #0e7490; --lang-tint: #cffafe; }
+.tone-teal { --lang-ink: #0f766e; --lang-tint: #ccfbf1; }
+.tone-green { --lang-ink: #15803d; --lang-tint: #dcfce7; }
+.tone-amber { --lang-ink: #b45309; --lang-tint: #fef3c7; }
+.tone-rose { --lang-ink: #be123c; --lang-tint: #ffe4e6; }
+.tone-violet { --lang-ink: #6d28d9; --lang-tint: #ede9fe; }
+.tone-slate { --lang-ink: #334155; --lang-tint: #e2e8f0; }
 .flag-none {
-  width: 16px;
-  height: 12px;
-  box-shadow: none;
+  display: inline-block;
+  width: 24px;
+  height: 18px;
 }
 .locale-label {
   display: inline-flex;

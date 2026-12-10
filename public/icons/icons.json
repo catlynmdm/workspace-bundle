@@ -1,0 +1,458 @@
+[
+ {
+  "name": "product",
+  "group": "objects",
+  "tone": "blue",
+  "label": "Product"
+ },
+ {
+  "name": "category",
+  "group": "objects",
+  "tone": "teal",
+  "label": "Category"
+ },
+ {
+  "name": "variant",
+  "group": "objects",
+  "tone": "violet",
+  "label": "Variant"
+ },
+ {
+  "name": "brand",
+  "group": "objects",
+  "tone": "amber",
+  "label": "Brand"
+ },
+ {
+  "name": "device",
+  "group": "objects",
+  "tone": "blue",
+  "label": "Device"
+ },
+ {
+  "name": "display",
+  "group": "objects",
+  "tone": "blue",
+  "label": "Display"
+ },
+ {
+  "name": "store",
+  "group": "objects",
+  "tone": "blue",
+  "label": "Store"
+ },
+ {
+  "name": "cart",
+  "group": "objects",
+  "tone": "blue",
+  "label": "Cart"
+ },
+ {
+  "name": "customer",
+  "group": "objects",
+  "tone": "violet",
+  "label": "Customer"
+ },
+ {
+  "name": "team",
+  "group": "objects",
+  "tone": "violet",
+  "label": "Team"
+ },
+ {
+  "name": "supplier",
+  "group": "objects",
+  "tone": "slate",
+  "label": "Supplier"
+ },
+ {
+  "name": "warehouse",
+  "group": "objects",
+  "tone": "amber",
+  "label": "Warehouse"
+ },
+ {
+  "name": "shipping",
+  "group": "objects",
+  "tone": "amber",
+  "label": "Shipping"
+ },
+ {
+  "name": "folder",
+  "group": "objects",
+  "tone": "amber",
+  "label": "Folder"
+ },
+ {
+  "name": "document",
+  "group": "objects",
+  "tone": "slate",
+  "label": "Document"
+ },
+ {
+  "name": "catalogue",
+  "group": "objects",
+  "tone": "teal",
+  "label": "Catalogue"
+ },
+ {
+  "name": "print",
+  "group": "objects",
+  "tone": "slate",
+  "label": "Print"
+ },
+ {
+  "name": "home",
+  "group": "objects",
+  "tone": "blue",
+  "label": "Home"
+ },
+ {
+  "name": "location",
+  "group": "objects",
+  "tone": "rose",
+  "label": "Location"
+ },
+ {
+  "name": "leaf",
+  "group": "objects",
+  "tone": "green",
+  "label": "Sustainability"
+ },
+ {
+  "name": "info",
+  "group": "sections",
+  "tone": "blue",
+  "label": "Information"
+ },
+ {
+  "name": "description",
+  "group": "sections",
+  "tone": "blue",
+  "label": "Description"
+ },
+ {
+  "name": "details",
+  "group": "sections",
+  "tone": "slate",
+  "label": "Details"
+ },
+ {
+  "name": "specs",
+  "group": "sections",
+  "tone": "cyan",
+  "label": "Specifications"
+ },
+ {
+  "name": "price",
+  "group": "sections",
+  "tone": "green",
+  "label": "Price"
+ },
+ {
+  "name": "tag",
+  "group": "sections",
+  "tone": "rose",
+  "label": "Tag"
+ },
+ {
+  "name": "barcode",
+  "group": "sections",
+  "tone": "slate",
+  "label": "Barcode"
+ },
+ {
+  "name": "media",
+  "group": "sections",
+  "tone": "rose",
+  "label": "Media"
+ },
+ {
+  "name": "dimensions",
+  "group": "sections",
+  "tone": "amber",
+  "label": "Dimensions"
+ },
+ {
+  "name": "battery",
+  "group": "sections",
+  "tone": "green",
+  "label": "Battery"
+ },
+ {
+  "name": "seo",
+  "group": "sections",
+  "tone": "green",
+  "label": "SEO"
+ },
+ {
+  "name": "channel",
+  "group": "sections",
+  "tone": "cyan",
+  "label": "Channel"
+ },
+ {
+  "name": "quality",
+  "group": "sections",
+  "tone": "green",
+  "label": "Quality"
+ },
+ {
+  "name": "history",
+  "group": "sections",
+  "tone": "slate",
+  "label": "History"
+ },
+ {
+  "name": "workflow",
+  "group": "sections",
+  "tone": "violet",
+  "label": "Workflow"
+ },
+ {
+  "name": "note",
+  "group": "sections",
+  "tone": "amber",
+  "label": "Notes"
+ },
+ {
+  "name": "checklist",
+  "group": "sections",
+  "tone": "green",
+  "label": "Checklist"
+ },
+ {
+  "name": "chart",
+  "group": "sections",
+  "tone": "blue",
+  "label": "Chart"
+ },
+ {
+  "name": "settings",
+  "group": "sections",
+  "tone": "slate",
+  "label": "Settings"
+ },
+ {
+  "name": "text-field",
+  "group": "fields",
+  "tone": "blue",
+  "label": "Text"
+ },
+ {
+  "name": "textarea",
+  "group": "fields",
+  "tone": "blue",
+  "label": "Text area"
+ },
+ {
+  "name": "rich-text",
+  "group": "fields",
+  "tone": "blue",
+  "label": "Rich text"
+ },
+ {
+  "name": "email",
+  "group": "fields",
+  "tone": "blue",
+  "label": "Email"
+ },
+ {
+  "name": "number",
+  "group": "fields",
+  "tone": "amber",
+  "label": "Number"
+ },
+ {
+  "name": "quantity",
+  "group": "fields",
+  "tone": "amber",
+  "label": "Quantity"
+ },
+ {
+  "name": "slider",
+  "group": "fields",
+  "tone": "amber",
+  "label": "Slider"
+ },
+ {
+  "name": "calendar",
+  "group": "fields",
+  "tone": "teal",
+  "label": "Date"
+ },
+ {
+  "name": "time",
+  "group": "fields",
+  "tone": "teal",
+  "label": "Time"
+ },
+ {
+  "name": "checkbox",
+  "group": "fields",
+  "tone": "green",
+  "label": "Checkbox"
+ },
+ {
+  "name": "toggle",
+  "group": "fields",
+  "tone": "green",
+  "label": "Yes / no"
+ },
+ {
+  "name": "select",
+  "group": "fields",
+  "tone": "violet",
+  "label": "Select"
+ },
+ {
+  "name": "multiselect",
+  "group": "fields",
+  "tone": "violet",
+  "label": "Multiselect"
+ },
+ {
+  "name": "link",
+  "group": "fields",
+  "tone": "cyan",
+  "label": "Link"
+ },
+ {
+  "name": "relations",
+  "group": "fields",
+  "tone": "green",
+  "label": "Relations"
+ },
+ {
+  "name": "image",
+  "group": "fields",
+  "tone": "rose",
+  "label": "Image"
+ },
+ {
+  "name": "gallery",
+  "group": "fields",
+  "tone": "rose",
+  "label": "Gallery"
+ },
+ {
+  "name": "hotspot",
+  "group": "fields",
+  "tone": "rose",
+  "label": "Hotspot image"
+ },
+ {
+  "name": "video",
+  "group": "fields",
+  "tone": "rose",
+  "label": "Video"
+ },
+ {
+  "name": "color",
+  "group": "fields",
+  "tone": "rose",
+  "label": "Colour"
+ },
+ {
+  "name": "language",
+  "group": "fields",
+  "tone": "cyan",
+  "label": "Localized"
+ },
+ {
+  "name": "block",
+  "group": "fields",
+  "tone": "cyan",
+  "label": "Block"
+ },
+ {
+  "name": "collection",
+  "group": "fields",
+  "tone": "cyan",
+  "label": "Field collection"
+ },
+ {
+  "name": "brick",
+  "group": "fields",
+  "tone": "cyan",
+  "label": "Object brick"
+ },
+ {
+  "name": "table",
+  "group": "fields",
+  "tone": "cyan",
+  "label": "Table"
+ },
+ {
+  "name": "formula",
+  "group": "fields",
+  "tone": "cyan",
+  "label": "Calculated"
+ },
+ {
+  "name": "lock",
+  "group": "fields",
+  "tone": "slate",
+  "label": "Encrypted"
+ },
+ {
+  "name": "geo",
+  "group": "fields",
+  "tone": "rose",
+  "label": "Map"
+ },
+ {
+  "name": "field",
+  "group": "fields",
+  "tone": "slate",
+  "label": "Field"
+ },
+ {
+  "name": "panel",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Panel"
+ },
+ {
+  "name": "tabs",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Tabs"
+ },
+ {
+  "name": "fieldset",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Fieldset"
+ },
+ {
+  "name": "region",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Region"
+ },
+ {
+  "name": "accordion",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Accordion"
+ },
+ {
+  "name": "columns",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Columns"
+ },
+ {
+  "name": "frame",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Frame"
+ },
+ {
+  "name": "button",
+  "group": "layout",
+  "tone": "slate",
+  "label": "Button"
+ }
+]

@@ -1083,20 +1083,6 @@ a.menu-item {
   }
 }
 
-/* language flags (the classic admin's set) */
-.flag {
-  display: inline-block;
-  flex: none;
-  object-fit: cover;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
-  vertical-align: -2px;
-}
-.flag-none {
-  width: 16px;
-  height: 12px;
-  box-shadow: none;
-}
 .segmented button:has(> .flag) {
   display: inline-flex;
   align-items: center;

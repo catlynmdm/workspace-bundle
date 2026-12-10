@@ -8,6 +8,7 @@ use Catlyn\Model\DataObject\ClassDefinition;
 use Catlyn\Model\User;
 use Catlyn\Security\User\User as SecurityUser;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
+use Vezo\CatlynWorkspaceBundle\Icons\CatlynIcons;
 
 /**
  * The class editor saves like the classic admin: PHP class and table columns follow,
@@ -130,18 +131,22 @@ final class ClassEditorTest extends IntegrationTestCase
         self::assertSame('relation', $types['manyToManyObjectRelation']['group']);
         self::assertTrue($types['panel']['container']);
         self::assertTrue($types['localizedfields']['container']);
-        self::assertSame('/bundles/catlynadmin/img/flat-color-icons/translation.svg', $types['localizedfields']['icon']);
-        self::assertSame('/bundles/catlynadmin/img/flat-color-icons/row.svg', $types['panel']['icon']);
+        self::assertSame('/bundles/catlynworkspace/icons/language.svg', $types['localizedfields']['icon']);
+        self::assertSame('/bundles/catlynworkspace/icons/panel.svg', $types['panel']['icon']);
+        self::assertSame('/bundles/catlynworkspace/icons/field.svg', CatlynIcons::forType('somethingNew'));
     }
 
-    public function testIconsComeFromTheAdminIconSets(): void
+    public function testIconsComeFromCatlynsIconSet(): void
     {
         $this->login();
         self::assertSame(200, $this->call('GET', '/class-editor/icons'));
         $sets = array_column($this->json()['sets'], 'icons', 'set');
 
-        self::assertSame(['color', 'object', 'material'], array_keys($sets));
-        self::assertContains('/bundles/catlynadmin/img/flat-color-icons/shop.svg', $sets['color']);
+        self::assertSame(['objects', 'sections', 'fields', 'layout'], array_keys($sets));
+        self::assertContains('/bundles/catlynworkspace/icons/product.svg', $sets['objects']);
+        self::assertSame('/bundles/catlynworkspace/icons/category.svg', CatlynIcons::forClassic('/bundles/catlynadmin/img/flat-color-icons/genealogy.svg'));
+        self::assertSame('/bundles/catlynworkspace/icons/field.svg', CatlynIcons::forClassic('/bundles/pimcoreadmin/img/flat-color-icons/unknown_thing.svg'));
+        self::assertNull(CatlynIcons::forClassic('/var/assets/our-own.svg'));
     }
 
     public function testAddingAFieldWritesThePhpClassAndTheColumn(): void

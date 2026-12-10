@@ -8,7 +8,6 @@ import { ApiError } from '../api/client';
 import { bootstrap } from '../bootstrap';
 import { useI18n } from '../i18n';
 import { useChannelParam, useDataLocale } from '../useDataLocale';
-import { Flag } from '../components/Flag';
 import { WorkflowMenu } from '../detail/WorkflowMenu';
 import { CompletenessCard } from '../detail/CompletenessCard';
 import { HistoryCard } from '../detail/HistoryCard';
@@ -20,6 +19,7 @@ import { detailExtensions } from '../detail/extensions';
 import { sanitizeHtml } from '../fields/sanitize';
 import { resolveFieldUi } from '../fields/registry';
 import { SectionHead } from '../detail/SectionHead';
+import { catlynIcon } from '../components/catlynIcons';
 
 export type DetailMode = 'view' | 'edit' | 'create';
 
@@ -398,7 +398,6 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
                   title={dirty ? t('detail.saveFirst') : undefined}
                   onClick={() => setLocale(l)}
                 >
-                  <Flag locale={l} />
                   {l.toUpperCase()}
                 </button>
               ))}
@@ -467,8 +466,8 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
           icon={(s) => sectionIcon(s, payload)}
           editing={editing}
           extra={[
-            ...(showCompleteness ? [{ id: '_completeness', title: t('completeness.title'), icon: '/bundles/catlynadmin/img/flat-color-icons/approval.svg', badge: currentScore ? `${currentScore.score}%` : undefined }] : []),
-            ...(showHistory ? [{ id: '_history', title: t(workflows.length ? 'history.title' : 'history.titleNoWorkflow'), icon: '/bundles/catlynadmin/img/flat-color-icons/clock.svg' }] : []),
+            ...(showCompleteness ? [{ id: '_completeness', title: t('completeness.title'), icon: catlynIcon('quality'), badge: currentScore ? `${currentScore.score}%` : undefined }] : []),
+            ...(showHistory ? [{ id: '_history', title: t(workflows.length ? 'history.title' : 'history.titleNoWorkflow'), icon: catlynIcon('history') }] : []),
           ]}
         />
         <div className="detail-sections">

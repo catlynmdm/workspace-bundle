@@ -17,6 +17,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Vezo\CatlynWorkspaceBundle\Config\ClassConfigRepository;
+use Vezo\CatlynWorkspaceBundle\Icons\CatlynIcons;
 
 /**
  * Demo classes and data for trying the workspace. Not needed in production.
@@ -178,7 +179,7 @@ class DemoDataCommand extends Command
         $class->setId('CAT');
         $class->setName('Category');
         $class->setTitle('Category');
-        $class->setIcon('/bundles/catlynadmin/img/flat-color-icons/genealogy.svg');
+        $class->setIcon(CatlynIcons::url('category'));
 
         $loc = $this->field(new Data\Localizedfields(), ['name' => 'localizedfields']);
         $loc->addChild($this->input('name', 'Name', true));
@@ -204,7 +205,7 @@ class DemoDataCommand extends Command
         $class->setId('PROD');
         $class->setName('Product');
         $class->setTitle('Product');
-        $class->setIcon('/bundles/catlynadmin/img/flat-color-icons/shop.svg');
+        $class->setIcon(CatlynIcons::url('product'));
 
         $general = $this->panel('general', 'General Information');
         $loc = $this->field(new Data\Localizedfields(), ['name' => 'localizedfields']);

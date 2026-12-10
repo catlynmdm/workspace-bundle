@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Vezo\CatlynWorkspaceBundle\Controller;
 
 use Catlyn\Bundle\AdminBundle\Security\CsrfProtectionHandler;
-use Catlyn\Bundle\AdminBundle\Tool as AdminTool;
 use Catlyn\Model\User;
 use Catlyn\Security\User\User as SecurityUser;
 use Catlyn\Tool;
@@ -157,7 +156,6 @@ class WorkspaceController extends AbstractController
                 'apiBase' => $this->routePrefix . '/api/v1',
                 'language' => $language,
                 'locales' => Tool::getValidLanguages(),
-                'flags' => $this->flags(),
                 'assetStorage' => $this->assetStorage->kind(),
                 'defaultPageSize' => (int) $this->settings->get('default_page_size'),
                 'extensions' => array_values($this->frontendExtensions),
@@ -174,15 +172,6 @@ class WorkspaceController extends AbstractController
     }
 
     /** The classic admin's flag for each content and UI language, by language code. */
-    private function flags(): array
-    {
-        $flags = [];
-        foreach (array_unique([...Tool::getValidLanguages(), 'en', 'de']) as $language) {
-            $flags[$language] = AdminTool::getLanguageFlagFile((string) $language, false);
-        }
-
-        return $flags;
-    }
 
     /** Fully signed-in user; null while signed out or halfway through two-factor sign-in. */
     private function currentUser(): ?User

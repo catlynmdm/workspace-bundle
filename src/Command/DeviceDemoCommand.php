@@ -17,6 +17,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Vezo\CatlynWorkspaceBundle\Icons\CatlynIcons;
 
 /**
  * A second demo class, "Device", that uses the container types: object bricks, field
@@ -88,7 +89,7 @@ class DeviceDemoCommand extends Command
         $class->setId('DEV');
         $class->setName('Device');
         $class->setTitle('Device');
-        $class->setIcon('/bundles/catlynadmin/img/flat-color-icons/multiple_devices.svg');
+        $class->setIcon(CatlynIcons::url('device'));
 
         $general = $this->panel('general', 'General');
         $general->addChild($this->field($this->input('code', 'Code', true), ['unique' => true]));
