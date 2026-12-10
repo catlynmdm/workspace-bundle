@@ -9,6 +9,7 @@ use Catlyn\Model\Property;
 use Catlyn\Model\User;
 use Catlyn\Security\User\User as SecurityUser;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Vezo\CatlynWorkspaceBundle\Asset\AssetLibrary;
 use Vezo\CatlynWorkspaceBundle\Job\RunJobHandler;
 use Vezo\CatlynWorkspaceBundle\Job\RunJobMessage;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -277,6 +278,29 @@ final class AssetLibraryTest extends IntegrationTestCase
         $id = $this->chunked('mine.png', base64_decode(self::PNG), 1000, $csrf);
         $other = $this->login();
         self::assertSame(404, $this->call('POST', "/asset-library/uploads/$id/complete", [], $other));
+    }
+
+    public function testAPageOfAssetsTakesTheSameQueriesForFewAndMany(): void
+    {
+        $this->login();
+        $png = base64_decode(self::PNG);
+        for ($i = 0; $i < 12; $i++) {
+            Asset::create($this->root->getId(), ['filename' => "n$i.png", 'data' => $png]);
+        }
+        $library = $this->service(AssetLibrary::class);
+        $admin = User::getByName('admin');
+        $page = fn (int $limit) => $library->page($admin, $this->root, false, '', null, 0, $limit, 'name', false);
+        // the assets stay loaded; what each tile reads besides them must not grow with the page
+        $page(12);
+        $queries = function (int $limit) use ($page): int {
+            Asset\Dao::$thumbnailStatusCache = [];
+            $before = (int) $this->db->fetchAssociative("SHOW SESSION STATUS LIKE 'Questions'")['Value'];
+            self::assertCount($limit, $page($limit)['assets']);
+
+            return (int) $this->db->fetchAssociative("SHOW SESSION STATUS LIKE 'Questions'")['Value'] - $before;
+        };
+
+        self::assertSame($queries(3), $queries(12));
     }
 
     public function testALargeUploadBecomesTheAssetInAJob(): void

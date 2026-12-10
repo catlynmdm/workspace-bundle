@@ -89,15 +89,13 @@ final class AssetLibrary
         $order = (self::SORTS[$sort] ?? self::SORTS['name']) . ($desc ? ' DESC' : ' ASC') . ', a.id';
         $ids = $this->db->fetchFirstColumn('SELECT a.id' . $sql . " ORDER BY $order LIMIT " . max(1, min(200, $limit)) . ' OFFSET ' . max(0, $offset), $params);
 
-        $assets = [];
-        foreach ($ids as $id) {
-            $asset = Asset::getById((int) $id);
-            if ($asset) {
-                $assets[] = self::tile($asset);
-            }
-        }
+        // assets and what their tiles read come in a few queries for the page, not a few per asset
+        Asset::warmRuntimeCache($ids);
+        $loaded = array_values(array_filter(array_map(static fn ($id) => Asset::getById((int) $id), $ids)));
+        Asset::preloadCustomSettings($loaded);
+        Asset\Dao::preloadThumbnailCache(array_map(static fn (Asset $a) => (int) $a->getId(), $loaded));
 
-        return ['assets' => $assets, 'total' => $total];
+        return ['assets' => array_map(self::tile(...), $loaded), 'total' => $total];
     }
 
     /** An asset in full, for the detail drawer. */

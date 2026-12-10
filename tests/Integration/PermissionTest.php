@@ -118,6 +118,37 @@ final class PermissionTest extends IntegrationTestCase
         self::assertSame($this->countSql("SELECT COUNT(*) FROM objects WHERE className = 'Device'") - 1, $this->json()['total']);
     }
 
+    public function testTheUsersOwnEntryWinsOverItsRolesOnTheSamePath(): void
+    {
+        $role = User\Role::create(['parentId' => 0, 'name' => 'workspace-role-' . bin2hex(random_bytes(4))]);
+        $rows = [];
+        foreach (['/Products' => true, '/Devices' => true] as $path => $view) {
+            $ws = new User\Workspace\DataObject();
+            $ws->setValues(['cpath' => $path, 'cid' => (int) $this->db->fetchOne('SELECT id FROM objects WHERE CONCAT(path, `key`) = ?', [$path]), 'list' => $view, 'view' => $view]);
+            $ws->setUserId($role->getId());
+            $rows[] = $ws;
+        }
+        $role->setWorkspacesObject($rows);
+        $role->save();
+        $user = $this->user([Permissions::ACCESS, 'objects'], ['/Devices' => ['list' => false, 'view' => false]]);
+        $user->setRoles([$role->getId()]);
+        $user->save();
+        $this->login($user);
+
+        $this->call('GET', '/classes/Product/objects?pageSize=1');
+        self::assertSame($this->countSql("SELECT COUNT(*) FROM objects WHERE className = 'Product'"), $this->json()['total'], 'the role opens products');
+        $this->call('GET', '/classes/Device/objects?pageSize=1');
+        self::assertSame(0, $this->json()['total'], 'the user\'s own entry closes devices again');
+    }
+
+    public function testNoWorkspaceEntryMeansNoObjects(): void
+    {
+        $this->login($this->user([Permissions::ACCESS, 'objects'], []));
+
+        $this->call('GET', '/classes/Product/objects?pageSize=1');
+        self::assertSame(0, $this->json()['total']);
+    }
+
     public function testWritesNeedCsrfToken(): void
     {
         $csrf = $this->login($this->user([Permissions::ACCESS, 'objects'], ['/' => ['list' => true, 'view' => true, 'save' => true]]));

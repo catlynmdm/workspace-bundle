@@ -26,7 +26,7 @@ class CoreMenuProvider implements MenuProviderInterface
             // counted like the grid does, so a user limited to some folders sees their own numbers
             $qb = $this->db->createQueryBuilder()->select('o.classId', 'COUNT(*)')->from('objects', 'o')
                 ->where("o.type IN ('object', 'variant')")->groupBy('o.classId');
-            if ($condition = ObjectWorkspaces::condition($user, $qb)) {
+            if ($condition = ObjectWorkspaces::condition($user, $qb, $this->db)) {
                 $qb->andWhere($condition);
             }
             $counts = $qb->fetchAllKeyValue();

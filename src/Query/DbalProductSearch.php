@@ -177,7 +177,7 @@ class DbalProductSearch implements ProductSearchInterface
 
             return;
         }
-        if ($condition = ObjectWorkspaces::condition($user, $ctx->builder())) {
+        if ($condition = ObjectWorkspaces::condition($user, $ctx->builder(), $this->db)) {
             $ctx->where($condition);
         }
     }

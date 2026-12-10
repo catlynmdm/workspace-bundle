@@ -529,6 +529,26 @@ in Swagger UI, Redoc or your HTTP client. The API uses the admin session and nee
 `x-catlyn-csrf-token` header on writes. A test fails when a route is added without being
 documented.
 
+## Performance
+
+Measured in the prod environment on MariaDB 11.4 with 100,000 Products (the demo products copied
+by SQL, with completeness rows for 3 languages), 600 images in one folder, and a user limited to
+one object folder, so the workspace check runs. Times are server times, warm, on a laptop:
+
+| Call | Time | Queries |
+|---|---|---|
+| Grid, 50 rows, 3 filters | 40–90 ms | 51, the same for 10 or 100 rows |
+| Grid, 50 rows, no filter / sorted, page 200 | 185 / 200 ms | |
+| Quick search over 100k | 250–400 ms | |
+| Detail payload | 10–15 ms | 76, the same for 5 or 9 relations |
+| Asset folder, 200 files per page | 13 ms | 43, the same for 20 or 200 files |
+| Sidebar with per-class counts | 45 ms | |
+
+Assets and related elements are read from the cache in one round trip per page, not one per
+item (`Element\Service::warmRuntimeCache`). Path workspaces become one `CASE` in the query, so
+a user limited to some folders costs no lookup per row. The first view after a cache clear
+still loads each element once.
+
 ## Development and tests
 
 Frontend, in `assets/`:
