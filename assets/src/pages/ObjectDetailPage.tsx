@@ -20,6 +20,7 @@ import { sanitizeHtml } from '../fields/sanitize';
 import { resolveFieldUi } from '../fields/registry';
 import { SectionHead } from '../detail/SectionHead';
 import { catlynIcon } from '../components/catlynIcons';
+import { Flag } from '../components/Flag';
 
 export type DetailMode = 'view' | 'edit' | 'create';
 
@@ -398,6 +399,7 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
                   title={dirty ? t('detail.saveFirst') : undefined}
                   onClick={() => setLocale(l)}
                 >
+                  <Flag locale={l} />
                   {l.toUpperCase()}
                 </button>
               ))}

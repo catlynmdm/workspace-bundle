@@ -34,6 +34,8 @@ export interface Theme {
 }
 
 export interface Bootstrap {
+  /** flag image of each language, as the classic admin shows it */
+  flags?: Record<string, string>;
   title: string;
   theme?: Theme;
   basePath: string;

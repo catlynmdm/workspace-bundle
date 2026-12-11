@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vezo\CatlynWorkspaceBundle\Controller;
 
 use Catlyn\Bundle\AdminBundle\Security\CsrfProtectionHandler;
+use Catlyn\Bundle\AdminBundle\Tool as AdminTool;
 use Catlyn\Model\User;
 use Catlyn\Security\User\User as SecurityUser;
 use Catlyn\Tool;
@@ -141,6 +142,21 @@ class WorkspaceController extends AbstractController
         ]);
     }
 
+    /**
+     * The flag image of each language, the ones the classic admin shows.
+     *
+     * @return array<string, string>
+     */
+    private function flags(): array
+    {
+        $flags = [];
+        foreach (array_unique([...Tool::getValidLanguages(), 'en', 'de']) as $language) {
+            $flags[$language] = AdminTool::getLanguageFlagFile((string) $language, false);
+        }
+
+        return $flags;
+    }
+
     private function shell(string $language, array $bootstrap): Response
     {
         // read per request, so a saved setting shows at once, also on long-running servers
@@ -158,6 +174,7 @@ class WorkspaceController extends AbstractController
                 'apiBase' => $this->routePrefix . '/api/v1',
                 'language' => $language,
                 'locales' => Tool::getValidLanguages(),
+                'flags' => $this->flags(),
                 'assetStorage' => $this->assetStorage->kind(),
                 'defaultPageSize' => (int) $this->settings->get('default_page_size'),
                 'extensions' => array_values($this->frontendExtensions),

@@ -6,6 +6,7 @@ import { bootstrap } from '../bootstrap';
 import { useI18n } from '../i18n';
 import { downloadUrl, useAssetDetail, useDeleteAsset, useReplaceFile, useRestoreVersion, useUpdateAsset } from './api';
 import { MetaInput, metaChanges, metaLabel, TagEditor } from './controls';
+import { Flag } from '../components/Flag';
 import { fileSize, iso } from './format';
 import { DamIcon, typeIcon } from './icons';
 import { useDamText, type DamKey } from './text';
@@ -256,7 +257,7 @@ function MetadataTab({ asset, toast }: { asset: AssetDetail; toast: Toast }) {
             <button type="button" role="tab" aria-selected={lang === ''} className={lang === '' ? 'is-on' : ''} onClick={() => setLang('')}>{d('allLanguages')}</button>
             {locales.map((l) => (
               <button key={l} type="button" role="tab" aria-selected={l === lang} className={l === lang ? 'is-on' : ''} onClick={() => setLang(l)}>
-                {l.toUpperCase()}
+                <Flag locale={l} size={14} /> {l.toUpperCase()}
               </button>
             ))}
           </div>
