@@ -2,7 +2,7 @@
   "name": "catlyn/workspace-bundle",
   "description": "Modern, configurable product workspace for Catlyn",
   "type": "catlyn-bundle",
-  "license": "GPL-3.0-or-later",
+  "license": "GPL-3.0-only",
   "homepage": "https://github.com/catlynmdm/catlyn",
   "require": {
     "php": "~8.4.0 || ~8.5.0 || ~8.6.0",
