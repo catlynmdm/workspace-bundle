@@ -245,7 +245,7 @@ final class ListingFilterTest extends IntegrationTestCase
     {
         $active = "EXISTS (SELECT 1 FROM object_classificationstore_data_DEV d JOIN object_classificationstore_groups_DEV g ON g.id = d.id AND g.groupId = d.groupId AND g.fieldname = d.fieldname WHERE d.id = o.id AND d.keyId = %d AND %s)";
 
-        $types = $this->db->fetchAllKeyValue("SELECT k.type, k.id FROM classificationstore_keys k JOIN object_classificationstore_data_DEV d ON d.keyId = k.id GROUP BY k.type");
+        $types = $this->db->fetchAllKeyValue("SELECT k.type, MIN(k.id) FROM classificationstore_keys k JOIN object_classificationstore_data_DEV d ON d.keyId = k.id GROUP BY k.type");
         self::assertArrayHasKey('select', $types);
         self::assertArrayHasKey('numeric', $types);
         self::assertArrayHasKey('multiselect', $types);
