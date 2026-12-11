@@ -15,7 +15,6 @@ import { Flag, LocaleSelect } from '../components/Flag';
 
 const UI_LANGUAGES = ['en', 'de'];
 
-/** Section and page of the menu entry the current path belongs to. */
 /** Signs out with a fresh token: one from page load is stale once the classic admin was signed in to. */
 async function logout() {
   try {
@@ -29,6 +28,7 @@ async function logout() {
   form.submit();
 }
 
+/** Section and page of the menu entry the current path belongs to. */
 function useCrumbs(): { section: string; item: string; path: string }[] {
   const { pathname } = useLocation();
   const menu = useMenu();
