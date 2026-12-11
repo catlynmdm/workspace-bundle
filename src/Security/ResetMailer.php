@@ -34,7 +34,8 @@ final class ResetMailer
             $mail->text("Someone asked to reset the password of your Catlyn account ({$user->getName()}).\r\n\r\n"
                 . "Open this link to choose a new one. It works once and expires soon:\r\n\r\n$link\r\n\r\n"
                 . "If that wasn't you, ignore this mail; your password stays as it is.");
-            $mail->send();
+            // plain text, not a template: the user name and link are never rendered by Twig
+            $mail->sendWithoutRendering();
         } catch (\Throwable $e) {
             Logger::error('Workspace password reset mail failed: ' . $e->getMessage());
 
