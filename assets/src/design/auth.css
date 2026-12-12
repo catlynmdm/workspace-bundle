@@ -11,18 +11,19 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 48px;
-  color: #fff;
-  background-color: var(--c-navy);
+  color: var(--text);
+  background-color: var(--surface-2);
   background-size: cover;
-  background-position: center;
+  background-position: right center;
   isolation: isolate;
 }
+/* light artwork: a white fade on the left keeps the text readable */
 .auth-hero::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(160deg, rgba(11, 31, 68, 0.92), rgba(11, 31, 68, 0.78) 55%, rgba(37, 99, 235, 0.55));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.75) 45%, rgba(255, 255, 255, 0) 85%);
 }
 .auth-hero-logo {
   height: 40px;
@@ -35,12 +36,13 @@
   margin: 0 0 16px;
   font: 600 34px/1.15 var(--font-brand);
   letter-spacing: -0.01em;
+  color: var(--c-navy);
 }
 .auth-hero p {
   margin: 0;
   font-size: 16px;
   line-height: 1.55;
-  color: #cbd5e1;
+  color: var(--text-2);
 }
 .auth-chips {
   display: flex;
@@ -52,18 +54,18 @@
 }
 .auth-chips li {
   padding: 7px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.8);
   font-size: var(--fs-md);
 }
 .auth-chips li:nth-child(2) {
-  border-color: var(--c-primary);
-  color: var(--c-primary);
+  border-color: var(--c-action);
+  color: var(--c-action);
 }
 .auth-hero .auth-hero-foot {
   font-size: var(--fs-sm);
-  color: #94a3b8;
+  color: var(--text-2);
 }
 .auth-main {
   display: flex;
@@ -298,4 +300,32 @@
   .auth-hero {
     display: none;
   }
+}
+
+.auth-sso-icon {
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+  -webkit-mask: center / contain no-repeat;
+}
+.auth-sso .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.auth-showcase {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: var(--fs);
+}
+.auth-showcase p {
+  margin: 4px 0 10px;
+  color: var(--text-2);
+}
+.auth-showcase a.btn {
+  text-decoration: none;
 }

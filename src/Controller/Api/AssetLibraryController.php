@@ -19,8 +19,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Vezo\CatlynWorkspaceBundle\Asset\AssetLibrary;
 use Vezo\CatlynWorkspaceBundle\Asset\ChunkedUploads;
+use Vezo\CatlynWorkspaceBundle\Asset\MetadataFields;
+use Vezo\CatlynWorkspaceBundle\Asset\ShareLinks;
 use Vezo\CatlynWorkspaceBundle\Asset\NewAsset;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
 use Vezo\CatlynWorkspaceBundle\Job\JobService;
@@ -41,6 +44,8 @@ class AssetLibraryController extends AbstractApiController
         private JobService $jobs,
         #[Autowire('%catlyn_workspace.upload_job_mb%')]
         private int $uploadJobMb,
+        private ShareLinks $shares,
+        private MetadataFields $fields,
     )
     {
     }
@@ -104,7 +109,7 @@ class AssetLibraryController extends AbstractApiController
         return $this->ok(['deleted' => true]);
     }
 
-    /** Query: folder (id, default the root), deep (0/1), q, type, offset, limit, sort (name, date, type), desc. */
+    /** Query: folder (id, default the root), deep (0/1), q, type, ext, tag, usage (used, unused), missing (metadata name), status (active, expired), offset, limit, sort (name, date, type), desc. */
     #[Route('/asset-library', name: 'catlyn_workspace_api_dam_list', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
@@ -120,6 +125,7 @@ class AssetLibraryController extends AbstractApiController
             $request->query->getInt('limit', 60),
             (string) $request->query->get('sort', 'name'),
             $request->query->getBoolean('desc'),
+            array_map('strval', array_intersect_key($request->query->all(), array_flip(AssetLibrary::FILTERS))),
         );
 
         return $this->ok($page + [
@@ -238,13 +244,18 @@ class AssetLibraryController extends AbstractApiController
         return $this->ok(['deleted' => true]);
     }
 
-    /** Body: {name, size, folderId}. Starts an upload that arrives in parts of chunkSize bytes. */
+    /** Body: {name, size, folderId, path?}. path ("Shoot/Day 1") puts the file in sub folders, made as needed. Starts an upload that arrives in parts of chunkSize bytes. */
     #[Route('/asset-library/uploads', name: 'catlyn_workspace_api_dam_upload_start', methods: ['POST'])]
     public function startUpload(Request $request): JsonResponse
     {
         $user = $this->damUser($request);
         $data = $this->body($request);
         $folder = $this->folder((int) ($data['folderId'] ?? 1), $user, 'create');
+        try {
+            $folder = $this->subfolder($folder, (string) ($data['path'] ?? ''), $user);
+        } catch (ValidationFailed $e) {
+            return $this->invalid($e);
+        }
         $name = trim((string) ($data['name'] ?? ''));
         $size = (int) ($data['size'] ?? -1);
         $errors = [];
@@ -484,6 +495,145 @@ class AssetLibraryController extends AbstractApiController
         }
 
         return $this->ok(['done' => $done, 'failed' => $failed]);
+    }
+
+    /** Public links to the asset; anyone who may see the asset sees its links. */
+    #[Route('/asset-library/{id}/shares', name: 'catlyn_workspace_api_dam_shares', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function shares(int $id, Request $request): JsonResponse
+    {
+        $asset = $this->asset($id, $this->damUser($request), 'view');
+
+        return $this->ok(['links' => array_map($this->shareOut(...), $this->shares->forAsset((int) $asset->getId())), 'expiry' => ShareLinks::EXPIRY]);
+    }
+
+    /** Body: {days: 1|7|30|90|365|null}. Needs the right to publish the asset. */
+    #[Route('/asset-library/{id}/shares', name: 'catlyn_workspace_api_dam_share_create', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function createShare(int $id, Request $request): JsonResponse
+    {
+        $user = $this->damUser($request);
+        $asset = $this->asset($id, $user, 'publish');
+        $days = $this->body($request)['days'] ?? null;
+        $days = $days === null ? null : (int) $days;
+        if (!in_array($days, ShareLinks::EXPIRY, true)) {
+            return $this->invalid(new ValidationFailed(['days' => 'Choose one of the offered expiry periods.']));
+        }
+
+        return $this->ok(['link' => $this->shareOut($this->shares->create($asset, $user, $days))], Response::HTTP_CREATED);
+    }
+
+    #[Route('/asset-library/{id}/shares/{shareId}', name: 'catlyn_workspace_api_dam_share_delete', requirements: ['id' => '\d+', 'shareId' => '\d+'], methods: ['DELETE'])]
+    public function deleteShare(int $id, int $shareId, Request $request): JsonResponse
+    {
+        $asset = $this->asset($id, $this->damUser($request), 'publish');
+        if (!$this->shares->revoke((int) $asset->getId(), $shareId)) {
+            throw new NotFoundHttpException('Link not found.');
+        }
+
+        return $this->ok(['deleted' => true]);
+    }
+
+    /** The custom metadata fields; canEdit tells whether this user may change them. */
+    #[Route('/asset-library/fields', name: 'catlyn_workspace_api_dam_fields', methods: ['GET'])]
+    public function metadataFields(Request $request): JsonResponse
+    {
+        $user = $this->damUser($request);
+
+        return $this->ok([
+            'fields' => $this->fields->all(),
+            'types' => MetadataFields::TYPES,
+            'assetTypes' => MetadataFields::ASSET_TYPES,
+            'canEdit' => $user->isAllowed('asset_metadata'),
+        ]);
+    }
+
+    /** Body: {name, type, group?, description?, options?, assetType?, required?}. */
+    #[Route('/asset-library/fields', name: 'catlyn_workspace_api_dam_field_create', methods: ['POST'])]
+    public function createField(Request $request): JsonResponse
+    {
+        return $this->saveField(null, $request);
+    }
+
+    #[Route('/asset-library/fields/{fieldId}', name: 'catlyn_workspace_api_dam_field_update', requirements: ['fieldId' => '[\w-]+'], methods: ['PUT'])]
+    public function updateField(string $fieldId, Request $request): JsonResponse
+    {
+        return $this->saveField($fieldId, $request);
+    }
+
+    /** Values already on assets stay; they show as plain metadata without the definition. */
+    #[Route('/asset-library/fields/{fieldId}', name: 'catlyn_workspace_api_dam_field_delete', requirements: ['fieldId' => '[\w-]+'], methods: ['DELETE'])]
+    public function deleteField(string $fieldId, Request $request): JsonResponse
+    {
+        $this->mayEditFields($this->damUser($request));
+        try {
+            $this->fields->delete($fieldId);
+        } catch (\OutOfBoundsException $e) {
+            throw new NotFoundHttpException($e->getMessage());
+        }
+
+        return $this->ok(['deleted' => true]);
+    }
+
+    private function saveField(?string $id, Request $request): JsonResponse
+    {
+        $this->mayEditFields($this->damUser($request));
+        try {
+            $field = $this->fields->save($id, $this->body($request));
+        } catch (ValidationFailed $e) {
+            return $this->invalid($e);
+        } catch (\OutOfBoundsException $e) {
+            throw new NotFoundHttpException($e->getMessage());
+        }
+
+        return $this->ok(['field' => $field], $id === null ? Response::HTTP_CREATED : Response::HTTP_OK);
+    }
+
+    private function mayEditFields(User $user): void
+    {
+        if (!$user->isAllowed('asset_metadata')) {
+            throw new AccessDeniedHttpException('Missing permission "asset_metadata".');
+        }
+    }
+
+    private function shareOut(array $link): array
+    {
+        $link['url'] = $this->generateUrl('catlyn_workspace_share', ['token' => $link['token']], UrlGeneratorInterface::ABSOLUTE_URL);
+        unset($link['token']);
+
+        return $link;
+    }
+
+    /**
+     * The folder a relative path names below $base, made as needed. Each part must be a valid
+     * name; the user needs the right to create in every folder that gets a new sub folder.
+     *
+     * @throws ValidationFailed
+     */
+    private function subfolder(Asset\Folder $base, string $path, User $user): Asset\Folder
+    {
+        $parts = array_values(array_filter(explode('/', str_replace('\\', '/', $path)), static fn (string $p) => $p !== ''));
+        if (count($parts) > 12) {
+            throw new ValidationFailed(['path' => 'Folders can be at most 12 levels deep.']);
+        }
+        $folder = $base;
+        foreach ($parts as $part) {
+            $clean = ElementService::getValidKey(trim($part), 'asset');
+            if ($clean === '' || $clean !== trim($part) || $part === '.' || $part === '..') {
+                throw new ValidationFailed(['path' => sprintf('"%s" cannot be a folder name.', $part)]);
+            }
+            $existing = Asset::getByPath(rtrim($folder->getRealFullPath(), '/') . '/' . $clean);
+            if ($existing instanceof Asset\Folder) {
+                $folder = $existing;
+                continue;
+            }
+            if ($existing) {
+                throw new ValidationFailed(['path' => sprintf('A file named "%s" is in the way of the folder.', $clean)]);
+            }
+            $this->may($folder, 'create', $user);
+            $folder = Asset\Service::createFolderByPath(rtrim($folder->getRealFullPath(), '/') . '/' . $clean);
+        }
+        $this->may($folder, 'create', $user);
+
+        return $folder;
     }
 
     private function mayTag(User $user): void

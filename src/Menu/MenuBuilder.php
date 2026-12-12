@@ -7,11 +7,13 @@ namespace Vezo\CatlynWorkspaceBundle\Menu;
 use Catlyn\Model\User;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Vezo\CatlynWorkspaceBundle\Apps\AppManager;
+use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
 /** Collects the entries of all providers and drops what the user may not open. */
 class MenuBuilder
 {
-    public const SECTIONS = ['overview', 'products', 'reports', 'integrations', 'administration', 'configuration'];
+    public const SECTIONS = ['overview', 'products', 'reports', 'integrations', 'apps', 'administration', 'configuration'];
 
     /**
      * @param iterable<MenuProviderInterface> $providers
@@ -22,6 +24,7 @@ class MenuBuilder
         private iterable $providers,
         #[Autowire('%catlyn_workspace.menu_sections%')]
         private array $customSections = [],
+        private ?AppManager $apps = null,
     ) {
     }
 
@@ -39,13 +42,40 @@ class MenuBuilder
         }
 
         $bySection = [];
+        $shown = [];
         foreach ($this->providers as $provider) {
+            // entries of a marketplace app go under Apps, with the app's icon, and vanish when it is off
+            $app = $this->apps?->ownerOf($provider::class);
+            if ($app && !$this->apps->isEnabled($app['id'])) {
+                continue;
+            }
+            $first = true;
             foreach ($provider->items($user) as $item) {
                 if ($item->permission !== null && !$user->isAllowed($item->permission)) {
                     continue;
                 }
+                if ($app) {
+                    $shown[$app['id']] = true;
+                    // the app's main entry opens inside the workspace; further entries keep their own link
+                    $item = $this->appItem($item->id, $item->label, $item->path, $item->href, $app['icon'] ?? $item->icon, $first ? $app : null, $item->count);
+                    $first = false;
+                }
                 $bySection[$moveTo[$item->id] ?? $item->section][$item->id] = $item;
             }
+        }
+        foreach ($this->apps?->all() ?? [] as $app) {
+            // an installed app that brings no entry of its own gets one from the catalogue
+            $open = $app['path'] || $app['href'];
+            $allowed = $app['permission'] === null || $user->isAllowed($app['permission']);
+            // a demo-only app keeps its entry: it leads to a page that says how to get it
+            if (($app['enabled'] || $app['restricted']) && $open && $allowed && !isset($shown[$app['id']])) {
+                $item = $this->appItem('app:' . $app['id'], $app['name'], $app['path'], $app['path'] ? null : $app['href'], $app['icon'], $app);
+                $bySection[$moveTo[$item->id] ?? 'apps'][$item->id] = $item;
+            }
+        }
+        if ($this->apps && $user->isAllowed(Permissions::MANAGE_SETTINGS)) {
+            $item = new MenuItem('marketplace', 'apps', 'nav.marketplace', path: '/apps', icon: 'marketplace', order: 1000);
+            $bySection[$moveTo[$item->id] ?? 'apps'][$item->id] = $item;
         }
 
         // overview, the configured sections, the other known ones, then any a bundle made up
@@ -65,5 +95,19 @@ class MenuBuilder
         }
 
         return $sections;
+    }
+
+    /** An entry under Apps. An app page of this site outside the workspace opens inside the workspace layout. */
+    private function appItem(string $id, string $label, ?string $path, ?string $href, ?string $icon, ?array $app, ?int $count = null): MenuItem
+    {
+        $local = $href !== null && str_starts_with($href, '/') && !str_starts_with($href, '//');
+        if ($app && ($app['restricted'] ?? false)) {
+            return new MenuItem($id, 'apps', $label, path: '/apps/open/' . $app['id'], icon: $icon, tag: 'demo');
+        }
+        if ($app && $path === null && $local) {
+            return new MenuItem($id, 'apps', $label, path: '/apps/open/' . $app['id'], icon: $icon, count: $count);
+        }
+
+        return new MenuItem($id, 'apps', $label, $path, $href, $icon, count: $count);
     }
 }

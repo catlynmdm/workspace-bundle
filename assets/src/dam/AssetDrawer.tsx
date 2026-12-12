@@ -91,7 +91,7 @@ function Body({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast; onC
   );
 }
 
-function Preview({ asset }: { asset: AssetDetail }) {
+export function Preview({ asset }: { asset: AssetDetail }) {
   const d = useDamText();
   const [zoom, setZoom] = useState(1);
   const alt = String(asset.metadata.find((f) => f.name === 'alt')?.values[''] ?? '');
@@ -125,7 +125,7 @@ function Preview({ asset }: { asset: AssetDetail }) {
 
 const absolute = (url: string) => new URL(url, window.location.origin).toString();
 
-function Actions({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast; onClose: () => void }) {
+export function Actions({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast; onClose: () => void }) {
   const d = useDamText();
   const replace = useReplaceFile(asset.id);
   const remove = useDeleteAsset();
@@ -169,7 +169,7 @@ function Actions({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast; 
   );
 }
 
-function Overview({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast; onClose: () => void }) {
+export function Overview({ asset, toast, onClose, parts = ['name', 'tags', 'info', 'usage'] }: { asset: AssetDetail; toast: Toast; onClose: () => void; parts?: ('name' | 'tags' | 'info' | 'usage')[] }) {
   const d = useDamText();
   const { date } = useI18n();
   const update = useUpdateAsset(asset.id);
@@ -179,22 +179,22 @@ function Overview({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast;
 
   return (
     <>
-      <section className="dam-sec">
+      {parts.includes('name') && <section className="dam-sec">
         <h3 className="dam-h">{d('detail.filename')}</h3>
         <form className="inline" onSubmit={(e) => { e.preventDefault(); update.mutate({ filename: name }, { onSuccess: (a) => toast.show(d('detail.renamed', { name: a.filename })) }); }}>
           <input className="input grow mono" aria-label={d('detail.filename')} value={name} disabled={!asset.permissions.rename} aria-invalid={!!nameErr} onChange={(e) => setName(e.target.value)} />
           {asset.permissions.rename && <button type="submit" className="btn btn-sm" disabled={name === asset.filename || update.isPending}>{d('detail.rename')}</button>}
         </form>
         {nameErr && <span className="form-error">{nameErr}</span>}
-      </section>
+      </section>}
 
-      <section className="dam-sec">
+      {parts.includes('tags') && <section className="dam-sec">
         <h3 className="dam-h">{d('detail.tags')}</h3>
         <TagEditor label={d('detail.tags')} value={asset.tags} disabled={!asset.permissions.edit}
           onChange={(tags) => update.mutate({ tags: tags.map((t) => t.id) }, { onSuccess: () => toast.show(d('detail.tagsSaved')), onError: (e) => toast.show(e.message, true) })} />
-      </section>
+      </section>}
 
-      <section className="dam-sec">
+      {parts.includes('info') && <section className="dam-sec">
         <h3 className="dam-h">{d('detail.info')}</h3>
         <dl className="dam-facts">
           <dt>{d('detail.folder')}</dt><dd className="mono">{asset.folder}</dd>
@@ -206,9 +206,9 @@ function Overview({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast;
           <dt>{d('detail.storage')}</dt><dd className="inline-icon"><StorageMark kind={asset.storage} /> {d(`storage.${asset.storage}` as DamKey)}</dd>
           <dt>{d('detail.publicUrl')}</dt><dd className="mono dam-url" title={absolute(asset.publicUrl)}>{asset.publicUrl}</dd>
         </dl>
-      </section>
+      </section>}
 
-      <section className="dam-sec">
+      {parts.includes('usage') && <section className="dam-sec">
         <h3 className="dam-h">{d('detail.usage')} <span className="muted">({asset.usage.total})</span></h3>
         {asset.usage.total === 0 && <p className="muted small">{d('detail.unused')}</p>}
         <ul className="dam-usage">
@@ -222,12 +222,12 @@ function Overview({ asset, toast, onClose }: { asset: AssetDetail; toast: Toast;
           ))}
         </ul>
         {asset.usage.total > asset.usage.items.length && <p className="muted small">{d('detail.usageMore', { n: asset.usage.total - asset.usage.items.length })}</p>}
-      </section>
+      </section>}
     </>
   );
 }
 
-function MetadataTab({ asset, toast }: { asset: AssetDetail; toast: Toast }) {
+export function MetadataTab({ asset, toast, embeddedList = true, onDone }: { asset: AssetDetail; toast: Toast; embeddedList?: boolean; onDone?: () => void }) {
   const d = useDamText();
   const { uiLocale } = useI18n();
   const update = useUpdateAsset(asset.id);
@@ -291,15 +291,15 @@ function MetadataTab({ asset, toast }: { asset: AssetDetail; toast: Toast }) {
         {asset.permissions.edit && asset.metadata.length > 0 && (
           <div className="inline">
             <button type="button" className="btn btn-primary btn-sm" disabled={!dirty || update.isPending}
-              onClick={() => update.mutate({ metadata: changes }, { onSuccess: () => { setEdited({}); toast.show(d('detail.saved')); }, onError: (e) => !(e instanceof ApiError && e.status === 422) && toast.show(e.message, true) })}>
+              onClick={() => update.mutate({ metadata: changes }, { onSuccess: () => { setEdited({}); toast.show(d('detail.saved')); onDone?.(); }, onError: (e) => !(e instanceof ApiError && e.status === 422) && toast.show(e.message, true) })}>
               {d('detail.save')}
             </button>
-            {dirty && <button type="button" className="btn btn-sm" onClick={() => setEdited({})}>{d('common.cancel')}</button>}
+            {(dirty || onDone) && <button type="button" className="btn btn-sm" onClick={() => { setEdited({}); onDone?.(); }}>{d('common.cancel')}</button>}
           </div>
         )}
       </section>
 
-      <section className="dam-sec">
+      {embeddedList && <section className="dam-sec">
         <h3 className="dam-h">{d('detail.embedded')}</h3>
         {Object.keys(asset.embedded).length === 0 ? <p className="muted small">{d('detail.embeddedNone')}</p> : (
           <>
@@ -309,12 +309,28 @@ function MetadataTab({ asset, toast }: { asset: AssetDetail; toast: Toast }) {
             </dl>
           </>
         )}
-      </section>
+      </section>}
     </>
   );
 }
 
-function Renditions({ asset }: { asset: AssetDetail }) {
+/** Data the file carries itself (EXIF, IPTC, XMP), searchable. */
+export function EmbeddedList({ asset }: { asset: AssetDetail }) {
+  const d = useDamText();
+  const [filter, setFilter] = useState('');
+  const rows = Object.entries(asset.embedded).filter(([k, v]) => !filter || `${k} ${v}`.toLowerCase().includes(filter.toLowerCase()));
+  if (Object.keys(asset.embedded).length === 0) return <p className="muted small">{d('detail.embeddedNone')}</p>;
+  return (
+    <>
+      <input className="input" type="search" placeholder={d('detail.embeddedFilter')} aria-label={d('detail.embeddedFilter')} value={filter} onChange={(e) => setFilter(e.target.value)} />
+      <dl className="dam-facts dam-embedded">
+        {rows.map(([k, v]) => <div key={k} className="dam-fact"><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </>
+  );
+}
+
+export function Renditions({ asset }: { asset: AssetDetail }) {
   const d = useDamText();
   if (!asset.thumbnails.length) return <p className="muted small">{d('detail.thumbsNone')}</p>;
   return (
@@ -335,7 +351,7 @@ function Renditions({ asset }: { asset: AssetDetail }) {
   );
 }
 
-function Versions({ asset, toast }: { asset: AssetDetail; toast: Toast }) {
+export function Versions({ asset, toast }: { asset: AssetDetail; toast: Toast }) {
   const d = useDamText();
   const { date } = useI18n();
   const restore = useRestoreVersion(asset.id);

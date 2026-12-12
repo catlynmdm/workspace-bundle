@@ -159,12 +159,13 @@ final class AuthTest extends IntegrationTestCase
         self::assertSame(5, $accepted);
     }
 
-    public function testTheTwoFirewallsDoNotShareASignIn(): void
+    public function testTheWorkspaceSharesTheAdminSignIn(): void
     {
+        // one session context, so app pages under /admin open without a second login
         $user = $this->user([Permissions::ACCESS, Permissions::CLASSIC_ADMIN, 'objects']);
         $this->client->loginUser(new SecurityUser($user), 'catlyn_admin');
-        $this->client->request('GET', $this->url('/'));
-        self::assertSame(302, $this->client->getResponse()->getStatusCode(), 'an admin session is not a workspace session');
+        $this->client->request('GET', $this->url('/api/v1/menu'));
+        self::assertSame(200, $this->client->getResponse()->getStatusCode(), 'an admin session is also a workspace session');
     }
 
     public function testClassicAdminNeedsItsPermission(): void
@@ -250,13 +251,13 @@ final class AuthTest extends IntegrationTestCase
 
     public function testMenuFollowsPermissionsAndListsEveryClass(): void
     {
-        $this->client->loginUser(new SecurityUser($this->user([Permissions::ACCESS])), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($this->user([Permissions::ACCESS])), $this->firewallContext());
         $this->client->request('GET', $this->url('/api/v1/menu'));
         $ids = array_merge(...array_map(static fn ($s) => array_column($s['items'], 'id'), json_decode((string) $this->client->getResponse()->getContent(), true)['sections']));
         self::assertSame(['dashboard'], $ids, 'no object rights: no classes, no settings');
 
         $this->client->getCookieJar()->clear();
-        $this->client->loginUser(new SecurityUser($this->user([Permissions::ACCESS, 'objects', Permissions::CONFIGURE])), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($this->user([Permissions::ACCESS, 'objects', Permissions::CONFIGURE])), $this->firewallContext());
         $this->client->request('GET', $this->url('/api/v1/menu'));
         $sections = json_decode((string) $this->client->getResponse()->getContent(), true)['sections'];
         self::assertSame(['overview', 'products', 'configuration'], array_column($sections, 'id'));
@@ -269,7 +270,7 @@ final class AuthTest extends IntegrationTestCase
     public function testPreferencesAreCheckedAndSaved(): void
     {
         $user = $this->user([Permissions::ACCESS]);
-        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($user), $this->firewallContext());
         $this->client->request('GET', $this->url('/'));
         preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $m);
         $put = function (string $name, mixed $value, string $csrf) {
@@ -298,7 +299,7 @@ final class AuthTest extends IntegrationTestCase
     public function testThePageCanAskForTheCurrentTokens(): void
     {
         $user = $this->user([Permissions::ACCESS]);
-        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($user), $this->firewallContext());
         $this->client->request('GET', $this->url('/'));
         preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $old);
 

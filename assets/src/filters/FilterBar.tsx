@@ -57,8 +57,8 @@ export function FilterBar({ schema, filters, value, onChange, onClear, ctx, lead
       <div className="filters-end">
         {hidden.length > 0 && (
           <Dropdown.Root>
-            <Dropdown.Trigger className="btn btn-ghost btn-sm">
-              <Icon name="plus" size={14} /> {t('filter.more')}
+            <Dropdown.Trigger className="btn btn-ghost btn-sm" aria-label={t('filter.more')} title={t('filter.more')}>
+              <Icon name="plus" size={16} />
             </Dropdown.Trigger>
             <Dropdown.Portal>
               <Dropdown.Content className="menu menu-scroll" align="end" sideOffset={4}>
@@ -84,12 +84,14 @@ export function FilterBar({ schema, filters, value, onChange, onClear, ctx, lead
           type="button"
           className="btn btn-ghost btn-sm"
           disabled={activeCount === 0 && !clearable}
+          aria-label={t('filter.clear')}
+          title={t('filter.clear')}
           onClick={() => {
             setExtra([]);
             onClear();
           }}
         >
-          <Icon name="filterOff" size={14} /> {t('filter.clear')}
+          <Icon name="filterOff" size={16} />
         </button>
       </div>
     </div>

@@ -21,6 +21,8 @@ export interface SsoButton {
   label: string;
   url: string;
   icon: string | null;
+  /** an example in a public demo: selecting it explains how to get single sign-on */
+  demo?: boolean;
 }
 
 /** The look from the bundle config or Settings; null logos mean the built-in ones. */
@@ -49,6 +51,8 @@ export interface Bootstrap {
   /** where asset files live, for the storage icon */
   assetStorage?: 'local' | 's3' | 'azure' | 'other';
   defaultPageSize?: number;
+  /** Set in a public demo: where "Book a demo" in the top bar leads. */
+  demoContactUrl?: string | null;
   /** ES module URLs loaded before the app starts. */
   extensions?: string[];
   passwordPolicy: PasswordPolicy;

@@ -1,11 +1,13 @@
 # Firewall for the workspace. Symfony wants all firewalls in one file, so the app
 # references this parameter from config/packages/security.yaml, after the admin one:
 #     catlyn_workspace: '%catlyn_workspace.firewall_settings%'
-# Same users as the admin, but its own login, session token and logout.
+# Same users as the admin and the same session context: signing in to the workspace also signs in
+# to /admin, so an app page under /admin opens without a second login. Who may use the classic
+# admin itself is still decided by AdminAccessSubscriber. Its own login page and logout.
 parameters:
     catlyn_workspace.firewall_settings:
         pattern: '%catlyn_workspace.firewall_pattern%'
-        context: catlyn_workspace
+        context: '%catlyn_workspace.firewall_context%'
         provider: catlyn_admin
         user_checker: Catlyn\Security\User\UserChecker
         entry_point: Vezo\CatlynWorkspaceBundle\Security\EntryPoint

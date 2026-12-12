@@ -21,6 +21,7 @@ import { resolveFieldUi } from '../fields/registry';
 import { SectionHead } from '../detail/SectionHead';
 import { catlynIcon } from '../components/catlynIcons';
 import { Flag } from '../components/Flag';
+import { ImagePreview } from '../components/ImagePreview';
 
 export type DetailMode = 'view' | 'edit' | 'create';
 
@@ -120,6 +121,7 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
   const [key, setKey] = useState('');
   const [parent, setParent] = useState(payload.parent ?? null);
   const [savingSection, setSavingSection] = useState<string | null>(null);
+  const [preview, setPreview] = useState<number | null>(null);
 
   const save = useSaveObject(obj.id ?? 0);
   const channels = useChannels();
@@ -246,7 +248,15 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
             <button type="button" className="icon-btn detail-back" onClick={() => leave(mode === 'edit' ? viewUrl(obj.id) : listUrl)} aria-label={t('detail.back')}>
               <Icon name="arrowLeft" size={18} />
             </button>
-            {thumb ? <img className="detail-thumb" src={thumb} alt="" /> : <span className="detail-thumb detail-thumb-empty" aria-hidden />}
+            {thumb && payload.header.thumbnail ? (
+              <button type="button" className="detail-thumb detail-thumb-btn" onClick={() => setPreview(0)} aria-label={t('preview.open', { name: payload.header.thumbnail.filename })} title={t('preview.open', { name: payload.header.thumbnail.filename })}>
+                <img src={thumb} alt="" />
+                <span className="asset-zoom" aria-hidden><Icon name="eye" size={18} /></span>
+              </button>
+            ) : (
+              <span className="detail-thumb detail-thumb-empty" aria-hidden />
+            )}
+            {payload.header.thumbnail && <ImagePreview items={[payload.header.thumbnail]} index={preview} onClose={() => setPreview(null)} />}
             <div className="detail-title">
               <div className="detail-eyebrow">
                 <span>{classTitle}</span>
@@ -275,6 +285,82 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
                   </span>
                 ))}
                 {dirty && <span className="pill pill-warn">{t('detail.unsaved')}</span>}
+                {mode !== 'create' && obj.id && (
+                  <span className="detail-summary">
+                    {changed && (
+                      <time dateTime={changed.toISOString()} title={`${t('detail.updatedAt')}: ${i18n.date(changed.toISOString(), true)}`}>
+                        {t('detail.updatedAt')} {i18n.relative(changed.toISOString())}
+                      </time>
+                    )}
+                    {showCompleteness && (
+                      <button type="button" className="detail-check" onClick={() => scrollTo('_completeness')} title={`${t('completeness.title')} · ${locale.toUpperCase()} · ${channelName}`}>
+                        <span className={`check-mark${currentScore?.score === 100 ? ' is-done' : ''}`} aria-hidden>
+                          <Icon name="check" size={10} />
+                        </span>
+                        <strong>{currentScore ? `${currentScore.score}%` : '—'}</strong>
+                      </button>
+                    )}
+                    <Popover.Root>
+                      <Popover.Trigger className="detail-info" aria-label={t('detail.info')} title={t('detail.info')}>
+                        <Icon name="info" size={15} />
+                      </Popover.Trigger>
+                      <Popover.Portal>
+                        <Popover.Content className="popover detail-info-pop" align="start" sideOffset={6}>
+                          <div className="popover-title">{t('detail.info')}</div>
+                          <dl className="detail-facts">
+                              <Fact label={t('detail.pimId')}>
+                                <span className="mono">{obj.id}</span>
+                                <CopyButton text={String(obj.id)} label={t('detail.copyId')} />
+                              </Fact>
+                              <Fact label={t('detail.publishedAt')}>
+                                {published ? (
+                                  <time dateTime={published.toISOString()}>{i18n.date(published.toISOString(), true)}</time>
+                                ) : (
+                                  <span className="muted">{obj.published ? '—' : t('detail.notPublished')}</span>
+                                )}
+                              </Fact>
+                              <Fact label={t('detail.updatedAt')}>
+                                {changed ? (
+                                  <time dateTime={changed.toISOString()} title={i18n.date(changed.toISOString(), true)}>
+                                    {i18n.relative(changed.toISOString())}
+                                    {obj.modifiedBy && <span className="muted"> · {obj.modifiedBy}</span>}
+                                  </time>
+                                ) : (
+                                  '—'
+                                )}
+                              </Fact>
+                              {created && (
+                                <Fact label={t('detail.createdAt')}>
+                                  <time dateTime={created.toISOString()} title={i18n.date(created.toISOString(), true)}>
+                                    {i18n.date(created.toISOString())}
+                                  </time>
+                                </Fact>
+                              )}
+                              {obj.owner && <Fact label={t('history.owner')}>{obj.owner}</Fact>}
+                              {meta.map((n) => (
+                                <Fact key={n} label={payload.fields[n].title}>
+                                  <MetaValue field={payload.fields[n]} value={payload.values[n]} />
+                                </Fact>
+                              ))}
+                              {showCompleteness && (
+                                <Fact label={t('completeness.title')}>
+                                  <button type="button" className="detail-check" onClick={() => scrollTo('_completeness')} title={`${locale.toUpperCase()} · ${channelName}`}>
+                                    <span className={`check-mark${currentScore?.score === 100 ? ' is-done' : ''}`} aria-hidden>
+                                      <Icon name="check" size={11} />
+                                    </span>
+                                    <strong>{currentScore ? `${currentScore.score}%` : '—'}</strong>
+                                    <span className="check-bar" aria-hidden>
+                                      <span style={{ width: `${currentScore?.score ?? 0}%` }} />
+                                    </span>
+                                  </button>
+                                </Fact>
+                              )}
+                          </dl>
+                        </Popover.Content>
+                      </Popover.Portal>
+                    </Popover.Root>
+                  </span>
+                )}
               </div>
             </div>
           <div className="detail-actions">
@@ -331,57 +417,6 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
             )}
           </div>
           </div>
-          {mode !== 'create' && obj.id && (
-            <dl className="detail-facts">
-              <Fact label={t('detail.pimId')}>
-                <span className="mono">{obj.id}</span>
-                <CopyButton text={String(obj.id)} label={t('detail.copyId')} />
-              </Fact>
-              <Fact label={t('detail.publishedAt')}>
-                {published ? (
-                  <time dateTime={published.toISOString()}>{i18n.date(published.toISOString(), true)}</time>
-                ) : (
-                  <span className="muted">{obj.published ? '—' : t('detail.notPublished')}</span>
-                )}
-              </Fact>
-              <Fact label={t('detail.updatedAt')}>
-                {changed ? (
-                  <time dateTime={changed.toISOString()} title={i18n.date(changed.toISOString(), true)}>
-                    {i18n.relative(changed.toISOString())}
-                    {obj.modifiedBy && <span className="muted"> · {obj.modifiedBy}</span>}
-                  </time>
-                ) : (
-                  '—'
-                )}
-              </Fact>
-              {created && (
-                <Fact label={t('detail.createdAt')}>
-                  <time dateTime={created.toISOString()} title={i18n.date(created.toISOString(), true)}>
-                    {i18n.date(created.toISOString())}
-                  </time>
-                </Fact>
-              )}
-              {obj.owner && <Fact label={t('history.owner')}>{obj.owner}</Fact>}
-              {meta.map((n) => (
-                <Fact key={n} label={payload.fields[n].title}>
-                  <MetaValue field={payload.fields[n]} value={payload.values[n]} />
-                </Fact>
-              ))}
-              {showCompleteness && (
-                <Fact label={t('completeness.title')}>
-                  <button type="button" className="detail-check" onClick={() => scrollTo('_completeness')} title={`${locale.toUpperCase()} · ${channelName}`}>
-                    <span className={`check-mark${currentScore?.score === 100 ? ' is-done' : ''}`} aria-hidden>
-                      <Icon name="check" size={11} />
-                    </span>
-                    <strong>{currentScore ? `${currentScore.score}%` : '—'}</strong>
-                    <span className="check-bar" aria-hidden>
-                      <span style={{ width: `${currentScore?.score ?? 0}%` }} />
-                    </span>
-                  </button>
-                </Fact>
-              )}
-            </dl>
-          )}
         </header>
 
         <div className="detail-toolbar">

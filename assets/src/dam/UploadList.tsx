@@ -27,7 +27,7 @@ export function UploadList({ queue }: { queue: Queue }) {
         {queue.items.map((u) => (
           <li key={u.key} className={`dam-upload is-${u.status}`}>
             <div className="dam-upload-row">
-              <span className="dam-upload-name" title={u.name}>{u.name}</span>
+              <span className="dam-upload-name" title={u.path ? `${u.path}/${u.name}` : u.name}>{u.path && <span className="muted">{u.path}/</span>}{u.name}</span>
               <span className="dam-upload-size muted small">{fileSize(u.size)}</span>
               <span className="dam-upload-state small">
                 {u.status === 'uploading' && `${Math.round(u.share * 100)}%`}

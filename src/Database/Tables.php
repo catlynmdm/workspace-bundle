@@ -154,7 +154,37 @@ final class Tables
         ) DEFAULT CHARSET=utf8mb4',
     ];
 
+    /** Apps an admin switched on or off in the marketplace; no row means on. */
+    public const CREATE_APPS = [
+        'CREATE TABLE IF NOT EXISTS `catlyn_workspace_app` (
+            `id` VARCHAR(100) NOT NULL,
+            `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+            `modification_date` INT UNSIGNED NOT NULL,
+            `user_modification` INT UNSIGNED NULL,
+            PRIMARY KEY (`id`)
+        ) DEFAULT CHARSET=utf8mb4',
+    ];
+
+    /** Public links to single assets; a link works until it expires or is deleted. */
+    public const CREATE_SHARES = [
+        'CREATE TABLE IF NOT EXISTS `catlyn_workspace_asset_share` (
+            `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `token` VARCHAR(64) NOT NULL,
+            `asset_id` INT UNSIGNED NOT NULL,
+            `user_id` INT UNSIGNED NULL,
+            `created` INT UNSIGNED NOT NULL,
+            `expires` INT UNSIGNED NULL,
+            `hits` INT UNSIGNED NOT NULL DEFAULT 0,
+            `last_access` INT UNSIGNED NULL,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `token` (`token`),
+            KEY `asset` (`asset_id`)
+        ) DEFAULT CHARSET=utf8mb4',
+    ];
+
     public const DROP = [
+        'DROP TABLE IF EXISTS `catlyn_workspace_asset_share`',
+        'DROP TABLE IF EXISTS `catlyn_workspace_app`',
         'DROP TABLE IF EXISTS `catlyn_workspace_class_backup`',
         'DROP TABLE IF EXISTS `catlyn_workspace_audit`',
         'DROP TABLE IF EXISTS `catlyn_workspace_role_meta`',

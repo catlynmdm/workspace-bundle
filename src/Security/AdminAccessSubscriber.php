@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Twig\Environment;
+use Vezo\CatlynWorkspaceBundle\Apps\AppManager;
 
 /**
  * The classic admin at /admin is only for admins and users or roles with
@@ -25,6 +26,7 @@ class AdminAccessSubscriber implements EventSubscriberInterface
 
     public function __construct(
         private TokenStorageInterface $tokens,
+        private AppManager $apps,
         private Environment $twig,
         private string $routePrefix,
         private string $appTitle = '',
@@ -45,6 +47,11 @@ class AdminAccessSubscriber implements EventSubscriberInterface
             return;
         }
         if (preg_match(self::OPEN_ROUTES, (string) $request->attributes->get('_route'))) {
+            return;
+        }
+        // a marketplace app under /admin is not the classic admin: its own permissions decide
+        $controller = $request->attributes->get('_controller');
+        if (is_string($controller) && $this->apps->ownerOf(explode('::', $controller)[0])) {
             return;
         }
         $token = $this->tokens->getToken();

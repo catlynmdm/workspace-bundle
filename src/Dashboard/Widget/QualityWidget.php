@@ -62,7 +62,7 @@ class QualityWidget extends AbstractWidget
         }
 
         return [
-            'average' => (int) round((float) $row['avg']),
+            'average' => (int) floor((float) $row['avg']),
             'below' => (int) $row['below'],
             'threshold' => $threshold,
             'channel' => $channel['code'],

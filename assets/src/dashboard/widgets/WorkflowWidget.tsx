@@ -16,21 +16,27 @@ export function WorkflowWidget({ widget, locale, channel }: WidgetProps) {
       {(data) =>
         data.workflows.length ? (
           data.workflows.map((wf) => {
-            const max = Math.max(1, ...wf.places.map((p) => p.count));
+            const total = wf.places.reduce((sum, p) => sum + p.count, 0);
             return (
-              <div key={wf.name} className="hbar-group">
+              <div key={wf.name} className="pipe-group">
                 {data.workflows.length > 1 && <div className="hbar-title">{wf.label}</div>}
-                <ul className="hbars">
+                {total > 0 && (
+                  <div className="pipe-bar" aria-hidden>
+                    {wf.places.filter((p) => p.count).map((p) => (
+                      <span key={p.place} style={{ flexGrow: p.count, background: p.color ?? 'var(--c-neutral)' }} />
+                    ))}
+                  </div>
+                )}
+                <ol className="pipe">
                   {wf.places.map((p) => (
-                    <li key={p.place} className="hbar">
-                      <span className="hbar-label">{p.label}</span>
-                      <span className="hbar-track">
-                        <span style={{ width: p.count ? `max(3px, ${(p.count / max) * 100}%)` : 0, background: p.color ?? 'var(--c-neutral)' }} />
-                      </span>
-                      <span className="hbar-value">{number(p.count)}</span>
+                    <li key={p.place}>
+                      <span className="pipe-dot" style={{ background: p.color ?? 'var(--c-neutral)' }} aria-hidden />
+                      <span className="pipe-label">{p.label}</span>
+                      <span className="pipe-value">{number(p.count)}</span>
+                      <span className="pipe-share muted">{number(total ? p.count / total : 0, { style: 'percent' })}</span>
                     </li>
                   ))}
-                </ul>
+                </ol>
               </div>
             );
           })

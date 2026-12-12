@@ -52,7 +52,7 @@ final class ClassEditorTest extends IntegrationTestCase
         $user->setPermissions([Permissions::ACCESS, 'objects', ...$permissions]);
         $user->save();
         $this->users[] = $user;
-        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($user), $this->firewallContext());
         $this->client->request('GET', $this->url('/'));
         preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $m);
 
@@ -506,7 +506,7 @@ final class ClassEditorTest extends IntegrationTestCase
         $user->setWorkspacesObject([$ws]);
         $user->save();
         $this->users[] = $user;
-        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($user), $this->firewallContext());
         $this->client->request('GET', $this->url('/'));
         preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $m);
         $csrf = $m[1] ?? '';

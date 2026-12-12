@@ -8,6 +8,11 @@ catlyn_workspace_app:
     type: attribute
     prefix: '%catlyn_workspace.route_prefix%'
 
+catlyn_workspace_share:
+    resource: '@CatlynWorkspaceBundle/src/Controller/ShareController.php'
+    type: attribute
+    prefix: '%catlyn_workspace.route_prefix%'
+
 catlyn_workspace_admin:
     resource: '@CatlynWorkspaceBundle/src/Controller/Admin/'
     type: attribute

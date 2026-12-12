@@ -19,7 +19,7 @@ export interface UploadJob {
 
 /** How the parts travel; swapped out in tests. */
 export interface Transport {
-  start(name: string, size: number, folderId: number): Promise<{ id: string; chunkSize: number }>;
+  start(name: string, size: number, folderId: number, path?: string): Promise<{ id: string; chunkSize: number }>;
   part(id: string, index: number, data: Blob, onProgress: (loaded: number) => void, signal: AbortSignal): Promise<void>;
   complete(id: string, duplicates: 'ask' | 'keep'): Promise<UploadResult>;
   cancel(id: string): Promise<void>;
@@ -37,10 +37,10 @@ const RETRIES = 3;
 export async function chunkedUpload(
   file: Blob & { name: string },
   folderId: number,
-  opts: { signal: AbortSignal; onProgress: (share: number) => void; transport?: Transport },
+  opts: { signal: AbortSignal; onProgress: (share: number) => void; transport?: Transport; path?: string },
 ): Promise<UploadResult> {
   const t = opts.transport ?? http;
-  const { id, chunkSize } = await t.start(file.name, file.size, folderId);
+  const { id, chunkSize } = await t.start(file.name, file.size, folderId, opts.path);
   const parts = Math.ceil(file.size / chunkSize);
   const abort = () => void t.cancel(id).catch(() => undefined);
   opts.signal.addEventListener('abort', abort, { once: true });
@@ -89,7 +89,7 @@ export const isAbort = (e: unknown) => e instanceof DOMException && e.name === '
 const json = (body: unknown) => JSON.stringify(body);
 
 export const http: Transport = {
-  start: (name, size, folderId) => api('/asset-library/uploads', { method: 'POST', body: json({ name, size, folderId }) }),
+  start: (name, size, folderId, path) => api('/asset-library/uploads', { method: 'POST', body: json({ name, size, folderId, path }) }),
   part: (id, index, data, onProgress, signal) =>
     new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();

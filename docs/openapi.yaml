@@ -44,6 +44,7 @@ tags:
     description: Workspace settings and moving the whole workspace configuration between installations as YAML. Needs the `catlyn_workspace_manage_settings` permission; channels, class configuration and completeness rules also need `catlyn_workspace_configure_classes`.
   - name: Asset library
     description: Digital asset management. Needs the `assets` permission; each action also needs the asset workspace right (list, view, create, rename, settings, publish, delete).
+  - name: Apps
 
 paths:
   /auth/login:
@@ -212,7 +213,7 @@ paths:
                     items:
                       type: object
                       properties:
-                        id: { type: string, examples: [overview, products, integrations, administration, configuration] }
+                        id: { type: string, examples: [overview, products, apps, integrations, administration, configuration] }
                         items:
                           type: array
                           items:
@@ -225,6 +226,7 @@ paths:
                               href: { type: string, description: Any other URL }
                               icon: { type: string, description: Built-in icon name or image URL }
                               count: { type: integer }
+                              tag: { type: string, description: '"demo" for an app a demo shows but does not switch on' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
@@ -2347,7 +2349,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [name, size, folderId], properties: { name: { type: string }, size: { type: integer }, folderId: { type: integer } } }
+            schema: { type: object, required: [name, size, folderId], properties: { name: { type: string }, size: { type: integer }, folderId: { type: integer }, path: { type: string, description: 'Sub folders below folderId, made as needed, e.g. "Shoot/Day 1"' } } }
       responses:
         '201': { description: Started, content: { application/json: { schema: { type: object, properties: { id: { type: string }, chunkSize: { type: integer } } } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2424,6 +2426,71 @@ paths:
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: versionId, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
       responses:
         '200': { description: The asset, content: { application/json: { schema: { type: object, properties: { asset: { $ref: '#/components/schemas/AssetDetail' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /asset-library/{id}/shares:
+    get:
+      tags: [Asset library]
+      summary: Public links to the asset, with their expiry and how often they were opened
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Links, content: { application/json: { schema: { type: object, properties: { links: { type: array, items: { $ref: '#/components/schemas/ShareLink' } }, expiry: { type: array, items: { type: integer, nullable: true } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Asset library]
+      summary: Make a public link; anyone with it opens the file at /s/{token} without signing in. Needs the right to publish the asset
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { days: { type: integer, nullable: true, enum: [1, 7, 30, 90, 365, null] } } } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { link: { $ref: '#/components/schemas/ShareLink' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/{id}/shares/{shareId}:
+    delete:
+      tags: [Asset library]
+      summary: Delete a public link; it stops working at once
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: shareId, in: path, required: true, schema: { type: integer } }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /asset-library/fields:
+    get:
+      tags: [Asset library]
+      summary: The custom metadata fields (predefined asset metadata) and whether the user may change them
+      responses:
+        '200': { description: Fields, content: { application/json: { schema: { type: object, properties: { fields: { type: array, items: { $ref: '#/components/schemas/MetadataField' } }, types: { type: array, items: { type: string } }, assetTypes: { type: array, items: { type: string } }, canEdit: { type: boolean } } } } } }
+    post:
+      tags: [Asset library]
+      summary: Add a metadata field; needs the asset_metadata permission
+      parameters: [{ $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MetadataFieldInput' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { type: object, properties: { field: { $ref: '#/components/schemas/MetadataField' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /asset-library/fields/{fieldId}:
+    put:
+      tags: [Asset library]
+      summary: Change a metadata field
+      parameters: [{ name: fieldId, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MetadataFieldInput' } } } }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { type: object, properties: { field: { $ref: '#/components/schemas/MetadataField' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      tags: [Asset library]
+      summary: Delete a metadata field; values already on assets stay as plain metadata
+      parameters: [{ name: fieldId, in: path, required: true, schema: { type: string } }, { $ref: '#/components/parameters/csrf' }]
+      responses:
+        '200': { description: Deleted, content: { application/json: { schema: { type: object, properties: { deleted: { type: boolean } } } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
@@ -2554,6 +2621,115 @@ paths:
         '200': { description: The changes, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigTransferResult' } } } }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Invalid' }
+
+  /apps:
+    get:
+      tags: [Apps]
+      summary: The app marketplace, with the state of every app
+      description: Needs `catlyn_workspace_manage_settings`.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  apps: { type: array, items: { $ref: '#/components/schemas/App' } }
+                  canInstall: { type: boolean, description: Administrators only }
+                  contactUrl: { type: [string, 'null'], description: Where a demo sends people who ask for an app it only shows }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /apps/{id}:
+    put:
+      tags: [Apps]
+      summary: Switch an installed app on or off
+      description: Needs `catlyn_workspace_manage_settings`. An app a demo only shows answers 409.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/csrf' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        '200': { description: The app in its new state }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'The app is not installed, or not switched on in this demo' }
+
+  /apps/{id}/about:
+    get:
+      tags: [Apps]
+      summary: What the page of one app shows
+      description: For every user with the app's permission. `frame` is the app's page when it is on and lives on this server.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  vendor: { type: string }
+                  description: { type: string }
+                  tags: { type: array, items: { type: string } }
+                  icon: { type: [string, 'null'] }
+                  color: { type: [string, 'null'] }
+                  enabled: { type: boolean }
+                  restricted: { type: boolean, description: Shown in this demo but not usable }
+                  frame: { type: [string, 'null'] }
+                  contactUrl: { type: [string, 'null'] }
+                  canManage: { type: boolean }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /apps/{id}/install:
+    post:
+      tags: [Apps]
+      summary: Create the tables of a registered app and switch it on
+      description: Administrators only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/csrf' }
+      responses:
+        '200': { description: The app in its new state }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'The package is not registered, or the app is not switched on in this demo' }
+
+  /apps/{id}/uninstall:
+    post:
+      tags: [Apps]
+      summary: Remove the tables and data of an app
+      description: Administrators only. The body repeats the app id as a safeguard.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { $ref: '#/components/parameters/csrf' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: { type: string, description: The app id }
+      responses:
+        '200': { description: The app in its new state }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
 components:
   securitySchemes:
@@ -2755,6 +2931,56 @@ components:
                   - { type: object, properties: { state: { $ref: '#/components/schemas/AccessState' } } }
 
   schemas:
+    ShareLink:
+      type: object
+      properties:
+        id: { type: integer }
+        url: { type: string, description: 'Opens the file without signing in' }
+        expires: { type: integer, nullable: true, description: 'Unix time; null for no expiry' }
+        created: { type: integer }
+        createdBy: { type: string, nullable: true }
+        hits: { type: integer }
+        lastAccess: { type: integer, nullable: true }
+        expired: { type: boolean }
+    MetadataField:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [input, textarea, select, date, checkbox] }
+        group: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        options: { type: array, items: { type: string } }
+        assetType: { type: string, nullable: true }
+        required: { type: boolean }
+    MetadataFieldInput:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string, pattern: '^[a-z][a-z0-9_]{0,59}$' }
+        type: { type: string, enum: [input, textarea, select, date, checkbox] }
+        group: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        options: { type: array, items: { type: string } }
+        assetType: { type: string, nullable: true }
+        required: { type: boolean }
+    App:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        vendor: { type: string }
+        description: { type: string }
+        tags: { type: array, items: { type: string } }
+        icon: { type: [string, 'null'] }
+        color: { type: [string, 'null'] }
+        package: { type: [string, 'null'], description: Composer package }
+        version: { type: [string, 'null'] }
+        status: { type: string, enum: [available, downloaded, registered, installed] }
+        enabled: { type: boolean }
+        restricted: { type: boolean }
+        href: { type: [string, 'null'] }
+        docs: { type: [string, 'null'] }
     Choices:
       type: array
       items: { type: object, properties: { id: { type: string }, label: { type: string } } }

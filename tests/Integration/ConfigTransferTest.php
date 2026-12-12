@@ -34,7 +34,7 @@ final class ConfigTransferTest extends IntegrationTestCase
         $user = User::create(['parentId' => 0, 'name' => 'xfer-' . bin2hex(random_bytes(4)), 'active' => true, 'admin' => false]);
         $user->setPermissions([Permissions::ACCESS, ...$permissions]);
         $user->save();
-        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($user), $this->firewallContext());
         $this->client->request('GET', $this->url('/'));
         preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $m);
         $this->csrf = $m[1] ?? '';

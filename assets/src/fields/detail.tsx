@@ -8,6 +8,7 @@ import { AssetPickerDialog } from '../dam/AssetPicker';
 import { useI18n } from '../i18n';
 import { Empty, isEmpty, optionLabel, registerFieldType, type EditorProps, type ViewProps } from './registry';
 import { sanitizeHtml } from './sanitize';
+import { ImagePreview, formatSize } from '../components/ImagePreview';
 
 /* Read-only views and editors for the detail, edit and create pages. */
 
@@ -262,23 +263,37 @@ registerFieldType(['quantityValue', 'inputQuantityValue'], {
 
 /* images */
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
 function AssetCard({ asset }: { asset: DetailAsset }) {
+  const { t } = useI18n();
+  const [preview, setPreview] = useState<number | null>(null);
   return (
     <div className="asset-card">
-      {asset.thumbnail ? <img src={asset.thumbnail} alt={asset.filename} /> : <span className="thumb thumb-empty" />}
+      {asset.thumbnail ? (
+        <button type="button" className="asset-card-thumb" onClick={() => setPreview(0)} aria-label={t('preview.open', { name: asset.filename })} title={t('preview.open', { name: asset.filename })}>
+          <img src={asset.thumbnail} alt={asset.filename} />
+          <span className="asset-zoom" aria-hidden><Icon name="eye" size={16} /></span>
+        </button>
+      ) : (
+        <span className="thumb thumb-empty" />
+      )}
       <div className="asset-meta">
         <strong title={asset.path}>{asset.filename}</strong>
         <span className="muted small">
           {asset.width && asset.height ? `${asset.width} × ${asset.height} · ` : ''}
           {formatSize(asset.size)}
         </span>
+        <span className="asset-actions">
+          {asset.thumbnail && (
+            <button type="button" className="link-btn" onClick={() => setPreview(0)}>
+              <Icon name="eye" size={13} /> {t('preview.preview')}
+            </button>
+          )}
+          <Link className="link-btn" to={`/assets/${asset.id}`}>
+            <Icon name="external" size={13} /> {t('preview.openAsset')}
+          </Link>
+        </span>
       </div>
+      <ImagePreview items={[asset]} index={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }
@@ -305,6 +320,7 @@ function AssetPicker({ onPick, types, multiple = false, exclude, label }: { onPi
 }
 
 registerFieldType('image', {
+  wide: true,
   isEmpty: (v) => !v,
   view: ({ value, i18n }) => (value ? <AssetCard asset={value as DetailAsset} /> : <Empty i18n={i18n} />),
   editor: ({ value, onChange, i18n }) => (
@@ -330,11 +346,29 @@ function GalleryView({ items, onChange, i18n }: { items: DetailAsset[]; onChange
     [next[i], next[i + by]] = [next[i + by], next[i]];
     onChange?.(next);
   };
+  const [preview, setPreview] = useState<number | null>(null);
   return (
+    <>
     <ul className="gallery">
       {items.map((a, i) => (
         <li key={a.id} className="gallery-item" title={a.path}>
-          {a.thumbnail ? <img src={a.thumbnail} alt={a.filename} loading="lazy" /> : <span className="thumb thumb-empty" />}
+          {a.thumbnail ? (
+            <button type="button" className="gallery-open" onClick={() => setPreview(i)} aria-label={i18n.t('preview.open', { name: a.filename })}>
+              <img src={a.thumbnail} alt={a.filename} loading="lazy" />
+            </button>
+          ) : (
+            <span className="thumb thumb-empty" />
+          )}
+          {!onChange && (
+            <span className="gallery-tools">
+              <button type="button" className="icon-btn" aria-label={i18n.t('preview.open', { name: a.filename })} title={i18n.t('preview.preview')} onClick={() => setPreview(i)}>
+                <Icon name="eye" size={14} />
+              </button>
+              <Link className="icon-btn" to={`/assets/${a.id}`} aria-label={i18n.t('preview.openAsset')} title={i18n.t('preview.openAsset')}>
+                <Icon name="external" size={14} />
+              </Link>
+            </span>
+          )}
           {onChange && (
             <span className="gallery-tools">
               <button type="button" className="icon-btn" disabled={i === 0} aria-label={i18n.t('editor.moveEarlier', { name: a.filename })} onClick={() => move(i, -1)}>‹</button>
@@ -345,6 +379,8 @@ function GalleryView({ items, onChange, i18n }: { items: DetailAsset[]; onChange
         </li>
       ))}
     </ul>
+    <ImagePreview items={items.filter((a) => a.thumbnail)} index={preview === null ? null : items.filter((a) => a.thumbnail).indexOf(items[preview])} onClose={() => setPreview(null)} />
+    </>
   );
 }
 

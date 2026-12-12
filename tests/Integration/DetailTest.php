@@ -16,7 +16,7 @@ final class DetailTest extends IntegrationTestCase
     private function detail(int $id): array
     {
         $admin = User::getByName('admin') ?: throw new \RuntimeException('admin user missing');
-        $this->client->loginUser(new SecurityUser($admin), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($admin), $this->firewallContext());
         $this->client->request('GET', $this->url("/api/v1/objects/$id"), [], [], ['HTTP_ACCEPT' => 'application/json']);
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
 

@@ -25,7 +25,7 @@ class Installer extends SettingsStoreAwareInstaller
         $db = Db::get();
         // an install of the old vezo bundle keeps its data under the new names
         LegacyRename::run($db);
-        foreach ([...Tables::CREATE, ...Tables::CREATE_ACCOUNT, ...Tables::CREATE_ACCESS, ...Tables::CREATE_CLASS_EDITOR] as $sql) {
+        foreach ([...Tables::CREATE, ...Tables::CREATE_ACCOUNT, ...Tables::CREATE_ACCESS, ...Tables::CREATE_CLASS_EDITOR, ...Tables::CREATE_APPS, ...Tables::CREATE_SHARES] as $sql) {
             $db->executeStatement($sql);
         }
         ClassicAdminAccess::install($db);

@@ -43,7 +43,10 @@ export function ReportsPage() {
       <div className="page-head">
         <div>
           <h1>{t('reports.title')}</h1>
-          <p className="muted">{t('reports.subtitle')}</p>
+          <p className="muted">
+            {t('reports.subtitle')}
+            {list.length > 0 && <span className="rep-count">{t('reports.count', { count: list.length })}</span>}
+          </p>
         </div>
         {canManage && (
           <button type="button" className="btn btn-primary" onClick={() => setEditing(blankReport(list.find((r) => r.id === id)?.class ?? ''))}>
@@ -62,15 +65,20 @@ export function ReportsPage() {
             {groups.length === 0 && <p className="muted small rep-pad">{list.length ? t('reports.noMatch') : t('reports.empty')}</p>}
             {groups.map(([group, items]) => (
               <section key={group} className="rep-group">
-                <h2>{group}</h2>
+                <h2>
+                  {group} <span>{items.length}</span>
+                </h2>
                 <ul>
                   {items.map((r) => (
                     <li key={r.id}>
                       <Link to={`/reports/${r.id}`} className={r.id === id ? 'is-on' : undefined} aria-current={r.id === id ? 'page' : undefined}>
-                        <span className="rep-kind" aria-hidden>
-                          <Icon name={r.type === 'list' ? 'menu' : 'report'} size={15} />
+                        <span className={`rep-kind rep-kind-${r.type === 'list' ? 'list' : r.chart === 'line' ? 'line' : 'bar'}`} aria-hidden>
+                          <Icon name={r.type === 'list' ? 'menu' : r.chart === 'line' ? 'gauge' : 'report'} size={15} />
                         </span>
-                        <span className="rep-nav-name">{r.name}</span>
+                        <span className="rep-nav-text">
+                          <span className="rep-nav-name">{r.name}</span>
+                          {r.description && <span className="rep-nav-desc">{r.description}</span>}
+                        </span>
                       </Link>
                     </li>
                   ))}
@@ -124,6 +132,9 @@ function ReportView({ id, locale, onLocale, canManage, onEdit, onDeleted }: {
   return (
     <article className="panel rep-view">
       <header className="rep-head">
+        <span className={`rep-head-icon rep-kind-${result.type === 'list' ? 'list' : report.chart === 'line' ? 'line' : 'bar'}`} aria-hidden>
+          <Icon name={result.type === 'list' ? 'menu' : report.chart === 'line' ? 'gauge' : 'report'} size={22} />
+        </span>
         <div className="rep-head-text">
           <div className="rep-crumbs muted small">
             {report.group || t('report.general')} · {result.type === 'grouped' ? t('report.type.grouped') : t('report.type.list')}
@@ -135,54 +146,45 @@ function ReportView({ id, locale, onLocale, canManage, onEdit, onDeleted }: {
           {(bootstrap.locales?.length ?? 0) > 1 && (
             <LocaleSelect small label={t('report.language')} value={locale} onChange={onLocale} />
           )}
-          <a className="btn btn-sm" href={exportUrl} download>
-            {t('report.export')}
+          {canManage && (
+            <button type="button" className="btn btn-sm" onClick={() => onEdit(report)}>
+              <Icon name="edit" size={15} /> {t('report.editShort')}
+            </button>
+          )}
+          <a className="btn btn-sm btn-primary" href={exportUrl} download>
+            <Icon name="download" size={15} /> {t('report.export')}
           </a>
           {canManage && (
-            <>
-              <button type="button" className="btn btn-sm" onClick={() => onEdit(report)}>
-                {t('report.editShort')}
-              </button>
-              <button type="button" className="btn btn-sm rep-danger" onClick={() => setConfirm(true)}>
-                {t('report.delete')}
-              </button>
-            </>
+            <button type="button" className="icon-btn rep-danger-icon" title={t('report.delete')} aria-label={t('report.delete')} onClick={() => setConfirm(true)}>
+              <Icon name="trash" size={16} />
+            </button>
           )}
         </div>
       </header>
 
-      <div className="rep-stats">
-        <div className="rep-stat">
-          <span className="muted small">{t('report.objects')}</span>
-          <strong>{number(result.total)}</strong>
+      <div className="rep-toolbar">
+        <div className="rep-cards">
+          <StatCard icon="class" label={t('report.objects')} value={number(result.total)} />
+          {result.type === 'grouped' && <GroupedCards result={result} />}
+          {result.type === 'list' && <StatCard icon="columns" label={t('report.shown')} value={number(result.rows.length)} />}
+          {report.conditions.length > 0 && <StatCard icon="filter" label={t('report.conditions')} value={number(report.conditions.length)} />}
         </div>
-        {result.type === 'grouped' && (
-          <div className="rep-stat">
-            <span className="muted small">{t('report.groups')}</span>
-            <strong>{number(result.groups)}</strong>
-          </div>
-        )}
-        {report.conditions.length > 0 && (
-          <div className="rep-stat">
-            <span className="muted small">{t('report.conditions')}</span>
-            <strong>{number(report.conditions.length)}</strong>
-          </div>
-        )}
-        {report.modifiedAt && (
-          <div className="rep-stat">
-            <span className="muted small">{t('report.updated')}</span>
-            <strong className="rep-stat-sm">{date(new Date(report.modifiedAt * 1000).toISOString())}</strong>
-          </div>
-        )}
-        {hasChart && (
-          <div className="segmented rep-viewswitch" role="radiogroup" aria-label={t('report.view')}>
-            {(['chart', 'table'] as const).map((v) => (
-              <button key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'is-on' : undefined} onClick={() => setView(v)}>
-                {t(v === 'chart' ? 'report.view.chart' : 'report.view.table')}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="rep-meta">
+          {report.modifiedAt && (
+            <span className="muted small">
+              {t('report.updated')} {date(new Date(report.modifiedAt * 1000).toISOString())}
+            </span>
+          )}
+          {hasChart && (
+            <div className="segmented rep-viewswitch" role="radiogroup" aria-label={t('report.view')}>
+              {(['chart', 'table'] as const).map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'is-on' : undefined} onClick={() => setView(v)}>
+                  {t(v === 'chart' ? 'report.view.chart' : 'report.view.table')}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {result.type === 'grouped' ? <GroupedView result={result} chart={hasChart && view === 'chart' ? report.chart : 'table'} /> : <ListView result={result} className={report.class} />}
@@ -191,6 +193,45 @@ function ReportView({ id, locale, onLocale, canManage, onEdit, onDeleted }: {
         onClose={() => setConfirm(false)}
         onConfirm={() => remove.mutate(id, { onSuccess: () => { setConfirm(false); onDeleted(); } })} />
     </article>
+  );
+}
+
+function StatCard({ icon, label, value, sub, tone }: { icon: string; label: string; value: string; sub?: string; tone?: string }) {
+  return (
+    <div className={`rep-card${tone ? ` rep-card-${tone}` : ''}`}>
+      <span className="rep-card-icon" aria-hidden>
+        <Icon name={icon} size={16} />
+      </span>
+      <span className="rep-card-label">{label}</span>
+      <strong className="rep-card-value" title={value}>{value}</strong>
+      {sub && <span className="rep-card-sub">{sub}</span>}
+    </div>
+  );
+}
+
+/** Groups, the leading group and the sum or spread of the values, all from the result itself. */
+function GroupedCards({ result }: { result: GroupedResult }) {
+  const { t, number } = useI18n();
+  const label = useLabels(result);
+  const isCount = result.metric.fn === 'count';
+  const valued = result.rows.filter((r) => r.value !== null && r.key !== null);
+  const top = [...valued].sort((a, b) => (b.value ?? 0) - (a.value ?? 0))[0];
+  const low = [...valued].sort((a, b) => (a.value ?? 0) - (b.value ?? 0))[0];
+  const format = (v: number) => number(v, isCount ? undefined : { maximumFractionDigits: 2 });
+  return (
+    <>
+      <StatCard icon="layers" label={t('report.groups')} value={number(result.groups)} />
+      {top && (
+        <StatCard
+          icon="arrowRight"
+          tone="top"
+          label={t('report.top')}
+          value={label(top)}
+          sub={isCount && result.total ? t('report.topShare', { value: format(top.value!), share: number(top.value! / result.total, { style: 'percent', maximumFractionDigits: 1 }) }) : format(top.value!)}
+        />
+      )}
+      {!isCount && low && low !== top && <StatCard icon="arrowRight" tone="low" label={t('report.lowest')} value={label(low)} sub={format(low.value!)} />}
+    </>
   );
 }
 

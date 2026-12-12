@@ -66,6 +66,12 @@ abstract class IntegrationTestCase extends WebTestCase
         return self::getContainer()->getParameter('catlyn_workspace.route_prefix') . $path;
     }
 
+    /** The session context the workspace firewall reads: shared with /admin by default. */
+    protected function firewallContext(): string
+    {
+        return self::getContainer()->getParameter('catlyn_workspace.firewall_context');
+    }
+
     protected function countSql(string $sql, array $params = []): int
     {
         return (int) $this->db->fetchOne($sql, $params);

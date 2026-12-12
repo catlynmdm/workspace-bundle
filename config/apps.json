@@ -1,0 +1,131 @@
+{
+    "sso": {
+        "name": "Single sign-on",
+        "vendor": "Catlyn",
+        "description": "Sign in with Microsoft Entra ID, Google or any OpenID Connect provider. Includes a login log.",
+        "package": "catlyn/sso-bundle",
+        "bundle": "Catlyn\\SsoBundle\\CatlynSsoBundle",
+        "icon": "app-icon:sso",
+        "color": "#2563EB",
+        "tags": [
+            "Login",
+            "Role mapping",
+            "Login log"
+        ],
+        "href": "/catlyn/settings/sso",
+        "permission": "catlyn_sso_settings",
+        "docs": "https://github.com/catlynmdm/sso-bundle#readme",
+        "works_with": [
+            {
+                "name": "Microsoft Entra ID",
+                "logo": "brand:microsoft"
+            },
+            {
+                "name": "Google",
+                "logo": "brand:google-g"
+            },
+            {
+                "name": "Okta",
+                "logo": "brand:okta"
+            },
+            {
+                "name": "Auth0",
+                "logo": "brand:auth0"
+            },
+            {
+                "name": "Keycloak",
+                "logo": "brand:keycloak"
+            },
+            {
+                "name": "OpenID Connect",
+                "logo": "brand:openid"
+            }
+        ]
+    },
+    "cloud-storage": {
+        "name": "Cloud Storage",
+        "vendor": "Catlyn",
+        "description": "Keep assets, thumbnails and versions in Amazon S3, Azure Blob Storage or Google Cloud Storage, set up from a screen instead of YAML.",
+        "package": "catlyn/cloud-storage-bundle",
+        "bundle": "Catlyn\\CloudStorageBundle\\CatlynCloudStorageBundle",
+        "icon": "app-icon:cloud-storage",
+        "color": "#0891B2",
+        "tags": [
+            "Assets",
+            "Thumbnails",
+            "Versions"
+        ],
+        "href": "/admin/catlyn/cloud-storage",
+        "permission": "catlyn_cloud_storage",
+        "docs": "https://github.com/catlynmdm/cloud-storage-bundle#readme",
+        "works_with": [
+            {
+                "name": "Amazon S3"
+            },
+            {
+                "name": "Azure Blob Storage"
+            },
+            {
+                "name": "Google Cloud Storage",
+                "logo": "brand:google-cloud-storage"
+            },
+            {
+                "name": "S3-compatible (MinIO, Wasabi…)"
+            }
+        ]
+    },
+    "ai-assistant": {
+        "name": "AI Assistant",
+        "vendor": "Catlyn",
+        "description": "Find, create, update and export data by asking in plain language, inside the limits an admin sets.",
+        "package": "catlyn/ai-assistant-bundle",
+        "bundle": "Catlyn\\AiAssistantBundle\\CatlynAiAssistantBundle",
+        "icon": "app-icon:ai-assistant",
+        "color": "#7C3AED",
+        "tags": [
+            "Chat",
+            "Reports",
+            "Activity log"
+        ],
+        "href": "/admin/catlyn/ai-assistant",
+        "permission": "catlyn_ai_assistant",
+        "docs": "https://github.com/catlynmdm/ai-assistant-bundle#readme",
+        "works_with": [
+            {
+                "name": "Anthropic Claude",
+                "logo": "brand:anthropic"
+            },
+            {
+                "name": "OpenAI"
+            },
+            {
+                "name": "Azure OpenAI"
+            },
+            {
+                "name": "Mistral",
+                "logo": "brand:mistral"
+            },
+            {
+                "name": "Ollama",
+                "logo": "brand:ollama"
+            }
+        ]
+    },
+    "data-quality": {
+        "name": "Data Quality",
+        "vendor": "Catlyn",
+        "description": "Weighted quality rules and scores for products and master data, with profiles per class and language.",
+        "package": "catlyn/data-quality-bundle",
+        "bundle": "Catlyn\\DataQualityBundle\\CatlynDataQualityBundle",
+        "icon": "app-icon:data-quality",
+        "color": "#059669",
+        "tags": [
+            "Rules",
+            "Scores",
+            "Object tab"
+        ],
+        "href": "/admin/catlyn/data-quality",
+        "permission": "catlyn_dq_view",
+        "docs": "https://github.com/catlynmdm/data-quality-bundle#readme"
+    }
+}

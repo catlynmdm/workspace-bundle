@@ -111,6 +111,15 @@
 .nav-img {
   width: 18px;
   height: 18px;
+  border-radius: 5px;
+}
+/* an Iconoir outline as a mask, so it takes the colour of the entry */
+.nav-mask {
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+  -webkit-mask: center / contain no-repeat;
 }
 .nav-label {
   flex: 1;
@@ -282,6 +291,23 @@
   align-items: center;
   gap: 16px;
 }
+.topbar-cta {
+  height: 38px;
+  gap: 7px;
+  padding: 0 14px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+/* the demo's call to action takes the brand accent, so it stands apart from the blue action buttons */
+.topbar .btn-primary.topbar-cta {
+  --cta: color-mix(in srgb, var(--c-accent) 88%, #000);
+  border-color: var(--cta);
+  background: var(--cta);
+  color: #fff;
+}
+.topbar .btn-primary.topbar-cta:hover {
+  --cta: color-mix(in srgb, var(--c-accent) 72%, #000);
+}
 .topbar .icon-btn {
   width: 38px;
   height: 38px;
@@ -426,6 +452,33 @@
     white-space: nowrap;
   }
 }
+/* tablets: the bar keeps every control but the search and jobs shrink to their icons */
+@media (max-width: 1100px) {
+  .topbar {
+    gap: 12px;
+    padding: 0 16px;
+  }
+  .topbar-actions {
+    gap: 8px;
+  }
+  .quicksearch {
+    flex: none;
+    min-width: 0;
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .quicksearch-text,
+  .quicksearch kbd,
+  .jobs-btn .jobs-label {
+    display: none;
+  }
+  .breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+}
 @media (max-width: 767px) {
   .topbar {
     gap: 8px;
@@ -461,4 +514,46 @@
   .topbar .user-btn::before {
     content: none;
   }
+}
+.nav-tag {
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--sidebar-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.nav-item.active .nav-tag {
+  color: rgba(255, 255, 255, 0.85);
+}
+/* a class group: a heading that folds its classes */
+.nav-group-head {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-chevron {
+  flex: none;
+  color: var(--sidebar-muted);
+}
+.nav-group-items {
+  position: relative;
+  margin: 2px 0 4px;
+  padding: 0;
+}
+.nav-group-items::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 19px;
+  border-left: 1px solid var(--border);
+}
+.nav-group-items .nav-item {
+  margin-left: 24px;
 }

@@ -12,9 +12,16 @@ export interface UploadItem {
   error?: string;
   duplicates?: Duplicate[];
   uploadId?: string;
+  /** Sub folder below the target, from a folder upload. */
+  path?: string;
+  /** The new asset, once stored. */
+  assetId?: number;
+  assetType?: string;
 }
 
-type Job = { item: UploadItem; file: File; folder: number; ctrl: AbortController };
+type Job = { item: UploadItem; file: File; folder: number; path?: string; ctrl: AbortController };
+/** A file to upload, with the sub folder it came from in a folder upload. */
+export type QueuedFile = File | { file: File; path?: string };
 
 const FINAL: UploadStatus[] = ['done', 'error', 'cancelled', 'skipped'];
 let nextKey = 1;
@@ -25,7 +32,7 @@ let nextKey = 1;
  * of the batch the same way. A large file is stored by a server job ("processing") while
  * the next file goes up. onSettled runs when nothing is left to do.
  */
-export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => string; onSettled: (done: number, total: number) => void }) {
+export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => string; onSettled: (done: number, total: number, items: UploadItem[]) => void }) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const jobs = useRef<Job[]>([]);
   const running = useRef(false);
@@ -42,17 +49,17 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
   const settleIfIdle = useCallback(() => {
     const all = jobs.current.map((j) => j.item);
     if (running.current || all.some((i) => !FINAL.includes(i.status))) return;
-    if (all.length) optsRef.current.onSettled(all.filter((i) => i.status === 'done').length, all.length);
+    if (all.length) optsRef.current.onSettled(all.filter((i) => i.status === 'done').length, all.length, all);
     policy.current = null;
   }, []);
 
   /** A finished upload, or the job that stores it; the queue does not wait for the job. */
   const finished = useCallback((key: number, r: Exclude<UploadResult, { kind: 'duplicate' }>) => {
-    if (r.kind === 'done') return patch(key, { status: 'done', share: 1 });
+    if (r.kind === 'done') return patch(key, { status: 'done', share: 1, assetId: r.asset.id, assetType: r.asset.type });
     patch(key, { status: 'processing', share: 1 });
     const signal = jobs.current.find((j) => j.item.key === key)?.ctrl.signal;
     void followJob(r.jobId, { signal })
-      .then(() => patch(key, { status: 'done' }), (e) => patch(key, isAbort(e) ? { status: 'cancelled' } : { status: 'error', error: (e as Error).message }))
+      .then((asset) => patch(key, { status: 'done', assetId: asset.id, assetType: asset.type }), (e) => patch(key, isAbort(e) ? { status: 'cancelled' } : { status: 'error', error: (e as Error).message }))
       .finally(settleIfIdle);
   }, [patch, settleIfIdle]);
 
@@ -82,7 +89,7 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
       const key = job.item.key;
       patch(key, { status: 'uploading' });
       try {
-        const r = await chunkedUpload(job.file, job.folder, { signal: job.ctrl.signal, onProgress: (share) => patch(key, { share }) });
+        const r = await chunkedUpload(job.file, job.folder, { signal: job.ctrl.signal, path: job.path, onProgress: (share) => patch(key, { share }) });
         if (r.kind !== 'duplicate') {
           finished(key, r);
         } else {
@@ -97,16 +104,18 @@ export function useUploadQueue(opts: { maxMb: number; tooLarge: (mb: number) => 
     settleIfIdle();
   }, [decide, finished, patch, settleIfIdle]);
 
-  const add = useCallback((files: File[], folder: number) => {
+  const add = useCallback((files: QueuedFile[], folder: number) => {
     // a new batch starts clean: finished rows go
     if (!running.current && jobs.current.every((j) => FINAL.includes(j.item.status))) jobs.current = [];
     const max = optsRef.current.maxMb * 1024 * 1024;
-    for (const file of files) {
+    for (const entry of files) {
+      const { file, path } = entry instanceof File ? { file: entry, path: undefined } : entry;
       const big = optsRef.current.maxMb > 0 && file.size > max;
       jobs.current.push({
-        item: { key: nextKey++, name: file.name, size: file.size, share: 0, status: big ? 'error' : 'queued', error: big ? optsRef.current.tooLarge(optsRef.current.maxMb) : undefined },
+        item: { key: nextKey++, name: file.name, path, size: file.size, share: 0, status: big ? 'error' : 'queued', error: big ? optsRef.current.tooLarge(optsRef.current.maxMb) : undefined },
         file,
         folder,
+        path,
         ctrl: new AbortController(),
       });
     }

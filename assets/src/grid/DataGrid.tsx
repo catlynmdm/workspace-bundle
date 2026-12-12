@@ -268,7 +268,7 @@ export function DataGrid({ schema, columns: configured, groups, titleField, item
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     // rows grow with wrapped titles and second lines, so each one is measured
-    estimateSize: () => 64,
+    estimateSize: () => 40,
     overscan: 12,
   });
 

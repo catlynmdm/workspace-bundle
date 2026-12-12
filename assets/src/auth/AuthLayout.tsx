@@ -2,14 +2,13 @@ import { bootstrap } from '../bootstrap';
 import type { ReactNode } from 'react';
 import { LocaleSelect } from '../components/Flag';
 import { useI18n } from '../i18n';
-import logoDark from '../design/logo-dark.svg';
 import logoLight from '../design/logo-light.svg';
 import background from '../design/login-background.jpg';
 
 const LANGUAGES = ['en', 'de'];
 const NAMES = { en: 'English', de: 'Deutsch' };
 
-/** Brand panel on the left, the form card on the right; the panel drops away on small screens. */
+/** Light brand panel on the left, the form card on the right; the panel drops away on small screens. */
 export function AuthLayout({
   language,
   onLanguage,
@@ -24,7 +23,7 @@ export function AuthLayout({
   return (
     <div className="auth">
       <aside className="auth-hero" style={{ backgroundImage: `url(${background})` }}>
-        <img className="auth-hero-logo" src={bootstrap.theme?.logo_inverse ?? logoDark} alt={bootstrap.title} />
+        <img className="auth-hero-logo" src={bootstrap.theme?.logo ?? logoLight} alt={bootstrap.title} />
         <div className="auth-hero-body">
           <h2>{t('auth.heroTitle')}</h2>
           <p>{t('auth.heroText')}</p>

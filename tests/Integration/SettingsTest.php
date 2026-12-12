@@ -21,7 +21,7 @@ final class SettingsTest extends IntegrationTestCase
         $user->setPassword(Authentication::getPasswordHash($user->getName(), self::PASSWORD));
         $user->setPermissions([Permissions::ACCESS, ...$permissions]);
         $user->save();
-        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($user), $this->firewallContext());
         $this->client->request('GET', $this->url('/'));
         preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $m);
 

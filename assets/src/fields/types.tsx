@@ -131,7 +131,7 @@ registerFieldType('system.workflow', {
 });
 registerFieldType('system.completeness', {
   align: 'center',
-  cell: ({ value, i18n }) => (value === null || value === undefined ? <Empty i18n={i18n} /> : <CompletenessRing score={value as number} size={40} />),
+  cell: ({ value, i18n }) => (value === null || value === undefined ? <Empty i18n={i18n} /> : <CompletenessRing score={value as number} size={28} />),
 });
 registerFieldType('system.id', { align: 'right', cell: ({ value }) => <span className="mono">{String(value)}</span> });
 registerFieldType('system.user', {

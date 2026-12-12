@@ -42,6 +42,7 @@ class CoreMenuProvider implements MenuProviderInterface
                     path: '/classes/' . rawurlencode($class->getName()),
                     icon: $class->getIcon() ?: 'class',
                     count: (int) ($counts[$class->getId()] ?? 0),
+                    group: trim((string) $class->getGroup()) ?: null,
                 );
             }
         }

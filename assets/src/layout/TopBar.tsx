@@ -3,10 +3,10 @@ import { Link, useLocation } from 'react-router';
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { appUrl, bootstrap } from '../bootstrap';
-import { savePreference, useChannels, useMenu } from '../api/hooks';
+import { savePreference, useMenu } from '../api/hooks';
 import { ApiError, refreshTokens } from '../api/client';
 import { useI18n } from '../i18n';
-import { useChannelParam, useDataLocale } from '../useDataLocale';
+import { useDataLocale } from '../useDataLocale';
 import { JobsMenu } from '../jobs/JobsMenu';
 import { Icon } from './icons';
 import { useLabel } from './Sidebar';
@@ -49,8 +49,6 @@ function useCrumbs(): { section: string; item: string; path: string }[] {
 export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () => void; mobile: boolean }) {
   const { t } = useI18n();
   const [locale, setLocale] = useDataLocale();
-  const channels = useChannels();
-  const [channel, setChannel] = useChannelParam();
   const crumbs = useCrumbs();
   const [dialog, setDialog] = useState<'password' | null>(null);
   const user = bootstrap.user;
@@ -97,17 +95,10 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
       </button>
       <div className="topbar-actions">
         <JobsMenu />
-        {(channels.data?.length ?? 0) > 1 && (
-          <label className="locale">
-            <span>{t('app.channel')}</span>
-            <select aria-label={t('app.channel')} value={channel ?? channels.data![0].code} onChange={(e) => setChannel(e.target.value)}>
-              {channels.data!.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        {bootstrap.demoContactUrl && (
+          <a className="btn btn-primary topbar-cta" href={bootstrap.demoContactUrl} target="_blank" rel="noreferrer">
+            <Icon name="calendar" size={15} /> {t('top.bookDemo')}
+          </a>
         )}
         <div className="locale">
           <span>{t('app.dataLocale')}</span>

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderUi } from '../test/render';
-import { Sidebar } from './Sidebar';
+import { groupItems, Sidebar } from './Sidebar';
 import { useSidebar } from './useSidebar';
 import { brokenRules } from '../auth/PasswordRules';
 
@@ -103,5 +103,21 @@ describe('password rules', () => {
     expect(brokenRules('short')).toEqual(['min_length', 'uppercase', 'digit']);
     expect(brokenRules('Longenough1')).toEqual([]);
     expect(brokenRules('Admin-password1', 'admin')).toEqual(['username']);
+  });
+});
+
+describe('class groups', () => {
+  it('folds the entries of one group where its first entry stands', () => {
+    const items = [
+      { id: 'a', label: 'Category', group: 'Catalog' },
+      { id: 'b', label: 'Device' },
+      { id: 'c', label: 'Product', group: 'Catalog' },
+      { id: 'd', label: 'Assets' },
+    ];
+    expect(groupItems(items)).toEqual([
+      { group: 'Catalog', items: [items[0], items[2]] },
+      { item: items[1] },
+      { item: items[3] },
+    ]);
   });
 });

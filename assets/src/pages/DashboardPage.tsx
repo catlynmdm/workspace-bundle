@@ -8,6 +8,7 @@ import { ErrorState } from '../components/States';
 import { useChannelParam, useDataLocale } from '../useDataLocale';
 import { getDashboardWidget } from '../dashboard/registry';
 import { WidgetFrame } from '../dashboard/WidgetFrame';
+import { DashboardHero } from '../dashboard/DashboardHero';
 
 /** Widget grid; every change is saved for the current user straight away. */
 export function DashboardPage() {
@@ -48,6 +49,10 @@ export function DashboardPage() {
     ]);
   };
 
+  // the hero talks about the class the dashboard is mostly about
+  const mainName = widgets.find((w) => w.class)?.class;
+  const main = classes.data?.find((c) => c.name === mainName) ?? [...(classes.data ?? [])].sort((a, b) => b.count - a.count)[0];
+
   const move = (index: number, delta: number) => {
     const next = [...widgets];
     const [item] = next.splice(index, 1);
@@ -57,9 +62,11 @@ export function DashboardPage() {
 
   return (
     <div className="page page-dashboard">
-      <div className="page-head">
+      {main && <DashboardHero cls={main} locale={locale} channel={channel} />}
+
+      <div className="page-head dash-head">
         <div>
-          <h1>{t('dashboard.title')}</h1>
+          <h2>{t('dashboard.title')}</h2>
           <p className="muted">{t('dashboard.subtitle')}</p>
         </div>
         <div className="page-actions">
@@ -69,7 +76,7 @@ export function DashboardPage() {
             </button>
           )}
           <Dropdown.Root>
-            <Dropdown.Trigger className="btn btn-primary" disabled={!types.length}>
+            <Dropdown.Trigger className="btn" disabled={!types.length}>
               <Icon name="plus" size={16} /> {t('dashboard.add')}
             </Dropdown.Trigger>
             <Dropdown.Portal>

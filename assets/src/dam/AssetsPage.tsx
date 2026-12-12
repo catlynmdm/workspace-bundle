@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ApiError } from '../api/client';
 import { ErrorState } from '../components/States';
@@ -7,12 +7,13 @@ import { useI18n } from '../i18n';
 import { useToast } from '../access/ui';
 import { bootstrap } from '../bootstrap';
 import { downloadUrl, useAssetDetail, useAssetPages, useBulk, useFolderActions, useFolders, useUploadsDone, useZip } from './api';
-import { AssetDrawer, StorageMark } from './AssetDrawer';
+import { StorageMark } from './AssetDrawer';
+import { FacetPanel, FILTER_KEYS } from './FacetPanel';
 import { MetaInput, metaLabel, TagEditor } from './controls';
 import { UploadList } from './UploadList';
 import { useUploadQueue } from './useUploadQueue';
 import { FolderTree } from './FolderTree';
-import { iso, rangeSelect, tileMeta } from './format';
+import { fileSize, iso, rangeSelect } from './format';
 import { DamIcon, typeIcon } from './icons';
 import { useDamText, type DamKey } from './text';
 import type { AssetFolder, AssetTile, ListParams, MetadataInput, MetaValue, Tag } from './types';
@@ -27,7 +28,12 @@ export function AssetsPage() {
   const [params, setParams] = useSearchParams();
   const folder = Number(params.get('folder') ?? 1) || 1;
   const view = params.get('view') === 'list' ? 'list' : 'grid';
+  const navigate = useNavigate();
+  // old links to the side sheet open the detail page
   const openId = params.get('asset') ? Number(params.get('asset')) : null;
+  useEffect(() => {
+    if (openId) navigate(`/assets/${openId}`, { replace: true });
+  }, [openId, navigate]);
   const [q, setQ] = useState(params.get('q') ?? '');
   const list: ListParams = {
     folder,
@@ -35,6 +41,11 @@ export function AssetsPage() {
     type: params.get('type') ?? '',
     sort: (['name', 'date', 'type'].includes(params.get('sort') ?? '') ? params.get('sort') : 'name') as ListParams['sort'],
     desc: params.get('desc') === '1',
+    ext: params.get('ext') ?? '',
+    tag: params.get('tag') ?? '',
+    usage: params.get('usage') ?? '',
+    missing: params.get('missing') ?? '',
+    status: params.get('status') ?? '',
   };
   const pages = useAssetPages(list);
   const assets = useMemo(() => pages.data?.pages.flatMap((p) => p.assets) ?? [], [pages.data]);
@@ -68,7 +79,7 @@ export function AssetsPage() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
-  useEffect(() => setSelected(new Set()), [folder, list.q, list.type]);
+  useEffect(() => setSelected(new Set()), [folder, list.q, list.type, list.ext, list.tag, list.usage, list.missing, list.status]);
   // a stale link to a folder that is gone: back to all assets, with a notice
   const folderGone = folder !== 1 && pages.error instanceof ApiError && (pages.error.status === 404 || pages.error.status === 403);
   useEffect(() => {
@@ -104,7 +115,10 @@ export function AssetsPage() {
   const dragData = (a: AssetTile) => JSON.stringify(selected.has(a.id) ? [...selected] : [a.id]);
 
   const remaining = (head?.total ?? 0) - assets.length;
-  const filtered = !!(list.q || list.type);
+  const filtered = !!list.q || FILTER_KEYS.some((k) => !!params.get(k));
+  const clearAll = () => set({ q: null, ...Object.fromEntries(FILTER_KEYS.map((k) => [k, null])) });
+  const folderName = head?.folder.crumbs[head.folder.crumbs.length - 1]?.name || d('all');
+  const allOnPage = assets.length > 0 && assets.every((a) => selected.has(a.id));
 
   return (
     <div className="page dam-page">
@@ -114,33 +128,49 @@ export function AssetsPage() {
           <p className="muted">{d('subtitle')}</p>
         </div>
         <div className="head-actions">
-          <button type="button" className="btn btn-primary" disabled={head ? !head.canUpload : false} onClick={() => fileInput.current?.click()}>
+          <Link className="btn" to="/assets/fields"><DamIcon name="tag" /> {d('fields.title')}</Link>
+          <Link className="btn btn-primary" to={`/assets/upload?folder=${folder}`} aria-disabled={head ? !head.canUpload : undefined}>
             <DamIcon name="upload" /> {d('upload')}
-          </button>
+          </Link>
           <input ref={fileInput} type="file" multiple hidden aria-hidden tabIndex={-1}
             onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ''; }} />
         </div>
       </div>
 
       <div className="dam-body">
-        <FolderTree current={folder}
-          onOpen={(f) => set({ folder: f.id === 1 ? null : String(f.id), asset: null })}
-          onNew={(parent) => setDialog({ kind: 'newFolder', parent })}
-          onRename={(f) => setDialog({ kind: 'rename', folder: f })}
-          onDelete={(f) => setDialog({ kind: 'deleteFolder', folder: f })}
-          onDropAssets={moveAssets} />
-
-        <section className="panel dam-main" aria-label={d('title')}>
-          <div className="dam-toolbar">
+        <aside className="dam-side" aria-label={d('refine')}>
+          <FolderTree current={folder}
+            onOpen={(f) => set({ folder: f.id === 1 ? null : String(f.id), asset: null })}
+            onNew={(parent) => setDialog({ kind: 'newFolder', parent })}
+            onRename={(f) => setDialog({ kind: 'rename', folder: f })}
+            onDelete={(f) => setDialog({ kind: 'deleteFolder', folder: f })}
+            onDropAssets={moveAssets} />
+          <section className="panel dam-facets">
+            <h2 className="dam-side-h">{d('searchWithin')}</h2>
             <label className="dam-search">
               <span className="sr-only">{d('search')}</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input className="input" type="search" placeholder={d('search')} value={q} onChange={(e) => setQ(e.target.value)} />
             </label>
-            <select className="input dam-type" aria-label={d('anyType')} value={list.type} onChange={(e) => set({ type: e.target.value })}>
-              <option value="">{d('anyType')}</option>
-              {(head?.types ?? []).map((t) => <option key={t} value={t}>{d(`type.${t}` as DamKey)}</option>)}
-            </select>
+            {head?.facets && <FacetPanel facets={head.facets} params={params} onSet={set} />}
+          </section>
+        </aside>
+
+        {/* the whole list is the drop zone; sorting and view sit on top of it */}
+        <section className={`dam-main${dragOver ? ' is-over' : ''}`} aria-label={d('title')}
+          onDragOver={(e) => { if (e.dataTransfer.types.includes('Files') && head?.canUpload !== false) { e.preventDefault(); setDragOver(true); } }}
+          onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(false); }}
+          onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDragOver(false); upload([...e.dataTransfer.files]); }}>
+          <div className="dam-bar">
+            <label className="dam-selectall">
+              <input type="checkbox" checked={allOnPage} disabled={!assets.length}
+                onChange={(e) => setSelected(e.target.checked ? new Set(assets.map((a) => a.id)) : new Set())} />
+              {d('selectAll')}
+            </label>
+            <strong className="dam-bar-folder">{folderName}</strong>
+            {head && <span className="dam-range">{head.total ? d('range', { from: 1, to: assets.length, total: head.total }) : d('range0')}</span>}
+            {filtered && <button type="button" className="link-btn dam-clear" onClick={clearAll}>{d('clearAll')}</button>}
+            <span className="grow" />
             <select className="input dam-sort" aria-label={d('sort')} value={`${list.sort}${list.desc ? '-desc' : ''}`}
               onChange={(e) => { const [s, desc] = e.target.value.split('-'); set({ sort: s === 'name' ? null : s, desc: desc ? '1' : null }); }}>
               <option value="name">{d('sort.name')} A–Z</option>
@@ -148,24 +178,11 @@ export function AssetsPage() {
               <option value="date-desc">{d('sort.date')}</option>
               <option value="type">{d('sort.type')}</option>
             </select>
-            <span className="grow" />
-            {head && <span className="muted small">{d('count', { shown: assets.length, total: head.total })}</span>}
             <div className="dam-views" role="group" aria-label={d('grid') + ' / ' + d('list')}>
               <button type="button" className={view === 'grid' ? 'is-on' : ''} aria-pressed={view === 'grid'} aria-label={d('grid')} title={d('grid')} onClick={() => set({ view: null })}><DamIcon name="grid" /></button>
               <button type="button" className={view === 'list' ? 'is-on' : ''} aria-pressed={view === 'list'} aria-label={d('list')} title={d('list')} onClick={() => set({ view: 'list' })}><DamIcon name="list" /></button>
             </div>
           </div>
-
-          {head && head.folder.crumbs.length > 1 && (
-            <nav className="dam-crumbs" aria-label={d('folders')}>
-              {head.folder.crumbs.map((c, i) => (
-                <span key={c.id}>
-                  {i > 0 && <span aria-hidden> / </span>}
-                  <button type="button" className="link-btn" onClick={() => set({ folder: c.id === 1 ? null : String(c.id) })}>{c.name || d('all')}</button>
-                </span>
-              ))}
-            </nav>
-          )}
 
           {selected.size > 0 && (
             <div className="dam-bulk" role="region" aria-label={d('selected', { n: selected.size })}>
@@ -184,19 +201,8 @@ export function AssetsPage() {
             </div>
           )}
 
-          <div className={`dam-drop${dragOver ? ' is-over' : ''}${head && !head.canUpload ? ' is-off' : ''}`} role="button" tabIndex={0}
-            aria-label={d('drop')}
-            onClick={() => head?.canUpload !== false && fileInput.current?.click()}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), fileInput.current?.click())}
-            onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragOver(true); } }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setDragOver(false); upload([...e.dataTransfer.files]); }}>
-            <DamIcon name="cloud" size={28} />
-            <span>{dragOver ? d('dropHere', { folder: head?.folder.path ?? '/' }) : d('drop')}</span>
-          </div>
-
           <UploadList queue={queue} />
-
+          {dragOver && <div className="dam-drop-over" aria-hidden><DamIcon name="cloud" size={22} /> {d('dropHere', { folder: head?.folder.path ?? '/' })}</div>}
           {pages.isError && <ErrorState message={pages.error.message} onRetry={() => pages.refetch()} />}
           {pages.isLoading && <p className="state">{d('common.loading')}</p>}
           {pages.isSuccess && assets.length === 0 && (
@@ -213,16 +219,28 @@ export function AssetsPage() {
                   onDragStart={(e) => { e.dataTransfer.setData('application/x-catlyn-assets', dragData(a)); e.dataTransfer.effectAllowed = 'move'; }}>
                   <input type="checkbox" className="dam-check" aria-label={d('select', { name: a.filename })} checked={selected.has(a.id)}
                     onChange={() => undefined} onClick={(e) => pick(a, e)} />
-                  <button type="button" className="dam-thumb" onClick={() => set({ asset: String(a.id) })} aria-label={a.filename}>
+                  {a.expired && <span className="dam-badge dam-badge-expired">{d('status.expired')}</span>}
+                  <Link to={`/assets/${a.id}`} className="dam-thumb" aria-label={a.filename}>
                     {a.thumbnail ? <img src={a.thumbnail} alt="" loading="lazy" /> : <span className="dam-fileicon"><DamIcon name={typeIcon(a.type)} size={30} /></span>}
-                  </button>
-                  <div className="dam-card-foot">
-                    <span className="dam-name" title={a.filename}>{a.filename}</span>
+                  </Link>
+                  <div className="dam-card-body">
+                    <Link to={`/assets/${a.id}`} className="dam-name" title={a.filename}>{a.filename}</Link>
+                    <div className="dam-card-btns">
+                      <a className="btn btn-sm btn-primary" href={downloadUrl(a.id)} download aria-label={d('download', { name: a.filename })}><DamIcon name="download" size={15} /> {d('detail.download')}</a>
+                      <Link className="btn btn-sm" to={`/assets/${a.id}?tab=share`}><DamIcon name="link" size={15} /> {d('share')}</Link>
+                    </div>
                     <span className="dam-meta">
-                      {tileMeta(a.extension, a.size)}
-                      <a className="dam-dl" href={downloadUrl(a.id)} download aria-label={d('download', { name: a.filename })} title={d('download', { name: a.filename })}><DamIcon name="download" size={15} /></a>
+                      <span>{(a.extension || 'file').toUpperCase()}</span>
+                      <span>{fileSize(a.size)}</span>
+                      {a.width && a.height ? <span>{a.width} × {a.height}</span> : null}
+                      <span className="grow" />
                       {head && <StorageMark kind={head.storage} size={15} />}
                     </span>
+                  </div>
+                  <div className="dam-card-foot">
+                    <Link to={`/assets/${a.id}`}><DamIcon name="image" size={15} /> {d('details')}</Link>
+                    <Link to={`/assets/${a.id}?edit=1`}><DamIcon name="tag" size={15} /> {d('edit')}</Link>
+                    <span className="dam-date">{date(iso(a.modificationDate))}</span>
                   </div>
                 </li>
               ))}
@@ -250,13 +268,14 @@ export function AssetsPage() {
                       <input type="checkbox" aria-label={d('select', { name: a.filename })} checked={selected.has(a.id)} onChange={() => undefined} onClick={(e) => pick(a, e)} />
                     </td>
                     <td>
-                      <button type="button" className="dam-rowname" onClick={() => set({ asset: String(a.id) })}>
+                      <Link className="dam-rowname" to={`/assets/${a.id}`}>
                         <span className="dam-mini">{a.thumbnail ? <img src={a.thumbnail} alt="" loading="lazy" /> : <DamIcon name={typeIcon(a.type)} />}</span>
                         {a.filename}
-                      </button>
+                        {a.expired && <span className="dam-badge dam-badge-expired">{d('status.expired')}</span>}
+                      </Link>
                     </td>
                     <td>{d(`type.${a.type}` as DamKey)}</td>
-                    <td className="num">{tileMeta(a.extension, a.size).split(' · ')[1]}</td>
+                    <td className="num">{fileSize(a.size)}</td>
                     <td>{date(iso(a.modificationDate), true)}</td>
                     <td><a className="icon-btn" href={downloadUrl(a.id)} download aria-label={d('download', { name: a.filename })}><DamIcon name="download" /></a></td>
                   </tr>
@@ -273,7 +292,6 @@ export function AssetsPage() {
         </section>
       </div>
 
-      {openId !== null && <AssetDrawer id={openId} toast={toast} onClose={() => set({ asset: null })} />}
       {dialog?.kind === 'newFolder' && <FolderNameDialog title={dialog.parent.name ? d('newFolderIn', { name: dialog.parent.name }) : d('newFolder')} action={d('createFolder')} parentId={dialog.parent.id} onClose={() => setDialog(null)} onDone={(f) => { setDialog(null); set({ folder: String(f.id) }); }} />}
       {dialog?.kind === 'rename' && <FolderNameDialog title={d('renameFolder')} action={d('renameFolder')} folder={dialog.folder} onClose={() => setDialog(null)} onDone={() => setDialog(null)} />}
       {dialog?.kind === 'deleteFolder' && <DeleteFolderDialog folder={dialog.folder} onClose={() => setDialog(null)} onDone={() => { setDialog(null); if (folder === dialog.folder.id) set({ folder: null }); }} />}

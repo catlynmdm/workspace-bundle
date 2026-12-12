@@ -15,6 +15,7 @@ const paths: Record<string, string> = {
   language: 'M4 5h9M8.5 3v2M6 5c.5 3.5 3 6.5 6 8M11 5c-.8 4.2-3.5 7.6-7 9.5M13 21l4-9 4 9M14.5 18h5',
   chevronDown: 'M6 9l6 6 6-6',
   chevronRight: 'M9 6l6 6-6 6',
+  folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z',
   collapse: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
   expand: 'M13 17l5-5-5-5M6 17l5-5-5-5',
   menu: 'M4 6h16M4 12h16M4 18h16',
@@ -26,6 +27,7 @@ const paths: Record<string, string> = {
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.8 8.3 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
@@ -54,6 +56,7 @@ const paths: Record<string, string> = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   shield: 'M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z',
   report: 'M4 4h16v16H4zM8 16v-3M12 16V8M16 16v-6',
+  marketplace: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6',
 };
 
 
@@ -119,8 +122,13 @@ export function Icon({ name, size = 18, line, ...rest }: { name: string; size?: 
 /** For the icon sheet in tests and docs. */
 export const iconNames = { line: Object.keys(paths), solid: Object.keys(solid) };
 
-/** A menu icon: one of ours by name, or an image URL (class icons). */
+/** A menu icon: one of ours by name, an Iconoir icon (apps), or an image URL (class icons). */
 export function MenuIcon({ icon }: { icon?: string }) {
+  if (icon?.includes('/iconoir/')) {
+    // an Iconoir outline takes the colour of the menu text
+    const mask = `url("${icon}")`;
+    return <span className="nav-mask" style={{ maskImage: mask, WebkitMaskImage: mask }} />;
+  }
   if (icon && !hasIcon(icon) && (icon.startsWith('/') || icon.startsWith('http'))) {
     return <img className="nav-img" src={icon} alt="" />;
   }

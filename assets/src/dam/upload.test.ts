@@ -26,7 +26,7 @@ describe('chunkedUpload', () => {
     const seen: number[] = [];
     const r = await chunkedUpload(file(10), 3, { signal: new AbortController().signal, onProgress: (s) => seen.push(s), transport: t });
     expect(parts).toEqual([[0, 4], [1, 4], [2, 2]]);
-    expect(t.start).toHaveBeenCalledWith('a.bin', 10, 3);
+    expect(t.start).toHaveBeenCalledWith('a.bin', 10, 3, undefined);
     expect(t.complete).toHaveBeenCalledWith('u1', 'ask');
     expect(seen[seen.length - 1]).toBe(1);
     expect(r.kind).toBe('done');

@@ -12,6 +12,7 @@ use Catlyn\Model\Version;
 use Catlyn\Tool;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Vezo\CatlynWorkspaceBundle\FieldType\AssetPresenter;
 
 /**
@@ -36,8 +37,19 @@ final class AssetLibrary
 
     private const SORTS = ['name' => 'a.filename', 'date' => 'a.modificationDate', 'type' => 'a.type'];
 
-    public function __construct(private Connection $db, private AssetStorage $storage)
-    {
+    /** Filters besides folder, search and type; each has a facet with counts. */
+    public const FILTERS = ['type', 'ext', 'tag', 'usage', 'missing', 'status'];
+
+    /**
+     * @param array{required_metadata?: list<string>, expiry_field?: ?string} $dam
+     */
+    public function __construct(
+        private Connection $db,
+        private AssetStorage $storage,
+        #[Autowire('%catlyn_workspace.dam%')] private array $dam = [],
+        private ?MetadataFields $fields = null,
+    ) {
+        $this->fields ??= new MetadataFields($dam);
     }
 
     /** @return list<array{id: int, name: string, path: string, hasChildren: bool}> */
@@ -64,7 +76,44 @@ final class AssetLibrary
      *
      * @return array{assets: list<array>, total: int}
      */
-    public function page(User $user, Asset\Folder $folder, bool $deep, string $q, ?string $type, int $offset, int $limit, string $sort, bool $desc): array
+    /**
+     * @param array<string, string> $filters values for FILTERS; the facets come with the first page only
+     */
+    public function page(User $user, Asset\Folder $folder, bool $deep, string $q, ?string $type, int $offset, int $limit, string $sort, bool $desc, array $filters = []): array
+    {
+        $filters = array_filter(['type' => $type] + array_intersect_key($filters, array_flip(self::FILTERS)), static fn ($v) => $v !== null && $v !== '');
+        [$where, $params] = $this->where($user, $folder, $deep, $q, $filters);
+        $sql = ' FROM assets a WHERE ' . implode(' AND ', $where);
+        $total = (int) $this->db->fetchOne('SELECT COUNT(*)' . $sql, $params);
+        $order = (self::SORTS[$sort] ?? self::SORTS['name']) . ($desc ? ' DESC' : ' ASC') . ', a.id';
+        $ids = $this->db->fetchFirstColumn('SELECT a.id' . $sql . " ORDER BY $order LIMIT " . max(1, min(200, $limit)) . ' OFFSET ' . max(0, $offset), $params);
+
+        // assets and what their tiles read come in a few queries for the page, not a few per asset
+        Asset::warmRuntimeCache($ids);
+        $loaded = array_values(array_filter(array_map(static fn ($id) => Asset::getById((int) $id), $ids)));
+        Asset::preloadCustomSettings($loaded);
+        Asset\Dao::preloadThumbnailCache(array_map(static fn (Asset $a) => (int) $a->getId(), $loaded));
+
+        // usage rights that ran out show on the tile
+        $expired = [];
+        if ($ids && ($field = $this->expiryField())) {
+            $expired = array_flip(array_map('intval', $this->db->fetchFirstColumn(
+                "SELECT cid FROM assets_metadata WHERE name = ? AND cid IN (?) AND data REGEXP '^[0-9]+$' AND CAST(data AS UNSIGNED) < ?",
+                [$field, array_map('intval', $ids), time()],
+                [\Doctrine\DBAL\ParameterType::STRING, ArrayParameterType::INTEGER, \Doctrine\DBAL\ParameterType::INTEGER]
+            )));
+        }
+        $tiles = array_map(static fn (Asset $a) => self::tile($a) + ['expired' => isset($expired[(int) $a->getId()])], $loaded);
+        $out = ['assets' => $tiles, 'total' => $total];
+        if ($offset === 0) {
+            $out['facets'] = $this->facets($user, $folder, $deep, $q, $filters);
+        }
+
+        return $out;
+    }
+
+    /** Conditions for a page; `$skip` leaves out one filter, so its facet counts every choice. */
+    private function where(User $user, Asset\Folder $folder, bool $deep, string $q, array $filters, ?string $skip = null): array
     {
         [$rights, $params] = $this->rights($user, 'view');
         $where = ["a.type <> 'folder'", $rights];
@@ -80,22 +129,123 @@ final class AssetLibrary
             $where[] = 'LOWER(a.filename) LIKE ?';
             $params[] = '%' . addcslashes(mb_strtolower($q), '\\%_') . '%';
         }
-        if ($type !== null && in_array($type, self::TYPES, true)) {
-            $where[] = 'a.type = ?';
-            $params[] = $type;
+        foreach ($filters as $name => $value) {
+            if ($name === $skip) {
+                continue;
+            }
+            $value = (string) $value;
+            switch ($name) {
+                case 'type':
+                    if (in_array($value, self::TYPES, true)) {
+                        $where[] = 'a.type = ?';
+                        $params[] = $value;
+                    }
+                    break;
+                case 'ext':
+                    $where[] = self::EXT . ' = ?';
+                    $params[] = mb_strtolower($value);
+                    break;
+                case 'tag':
+                    $where[] = "EXISTS(SELECT 1 FROM tags_assignment t WHERE t.cid = a.id AND t.ctype = 'asset' AND t.tagid = ?)";
+                    $params[] = (int) $value;
+                    break;
+                case 'usage':
+                    $where[] = ($value === 'unused' ? 'NOT ' : '') . self::USED;
+                    break;
+                case 'missing':
+                    $where[] = 'NOT ' . self::FILLED;
+                    $params[] = $value;
+                    break;
+                case 'status':
+                    if ($field = $this->expiryField()) {
+                        $where[] = ($value === 'expired' ? '' : 'NOT ') . self::EXPIRED;
+                        array_push($params, $field, time());
+                    }
+                    break;
+            }
         }
-        $sql = ' FROM assets a WHERE ' . implode(' AND ', $where);
-        $total = (int) $this->db->fetchOne('SELECT COUNT(*)' . $sql, $params);
-        $order = (self::SORTS[$sort] ?? self::SORTS['name']) . ($desc ? ' DESC' : ' ASC') . ', a.id';
-        $ids = $this->db->fetchFirstColumn('SELECT a.id' . $sql . " ORDER BY $order LIMIT " . max(1, min(200, $limit)) . ' OFFSET ' . max(0, $offset), $params);
 
-        // assets and what their tiles read come in a few queries for the page, not a few per asset
-        Asset::warmRuntimeCache($ids);
-        $loaded = array_values(array_filter(array_map(static fn ($id) => Asset::getById((int) $id), $ids)));
-        Asset::preloadCustomSettings($loaded);
-        Asset\Dao::preloadThumbnailCache(array_map(static fn (Asset $a) => (int) $a->getId(), $loaded));
+        return [$where, $params];
+    }
 
-        return ['assets' => array_map(self::tile(...), $loaded), 'total' => $total];
+    private const EXT = "LOWER(SUBSTRING_INDEX(a.filename, '.', -1))";
+    private const USED = "EXISTS(SELECT 1 FROM dependencies d WHERE d.targettype = 'asset' AND d.targetid = a.id AND d.sourcetype = 'object')";
+    private const FILLED = "EXISTS(SELECT 1 FROM assets_metadata m WHERE m.cid = a.id AND m.name = ? AND m.data IS NOT NULL AND m.data <> '')";
+    private const EXPIRED = "EXISTS(SELECT 1 FROM assets_metadata m WHERE m.cid = a.id AND m.name = ? AND m.data REGEXP '^[0-9]+$' AND CAST(m.data AS UNSIGNED) < ?)";
+
+    /** Counts per choice of every filter, under all the other filters. */
+    private function facets(User $user, Asset\Folder $folder, bool $deep, string $q, array $filters): array
+    {
+        $from = function (string $skip) use ($user, $folder, $deep, $q, $filters): array {
+            [$where, $params] = $this->where($user, $folder, $deep, $q, $filters, $skip);
+
+            return [' FROM assets a WHERE ' . implode(' AND ', $where), $params];
+        };
+
+        [$sql, $params] = $from('type');
+        $types = $this->db->fetchAllKeyValue('SELECT a.type, COUNT(*)' . $sql . ' GROUP BY a.type ORDER BY COUNT(*) DESC', $params);
+
+        [$sql, $params] = $from('ext');
+        $ext = $this->db->fetchAllKeyValue('SELECT ' . self::EXT . ' AS e, COUNT(*)' . $sql . " AND a.filename LIKE '%.%' GROUP BY e ORDER BY COUNT(*) DESC LIMIT 12", $params);
+
+        [$sql, $params] = $from('tag');
+        $tags = $this->db->fetchAllAssociative(
+            "SELECT g.id, g.name, COUNT(*) AS count FROM tags_assignment t JOIN tags g ON g.id = t.tagid JOIN assets a ON a.id = t.cid AND t.ctype = 'asset' WHERE "
+            . substr($sql, strlen(' FROM assets a WHERE ')) . ' GROUP BY g.id, g.name ORDER BY count DESC LIMIT 20',
+            $params
+        );
+
+        [$sql, $params] = $from('usage');
+        $usage = $this->db->fetchAssociative('SELECT COUNT(*) AS total, COALESCE(SUM(' . self::USED . '), 0) AS used' . $sql, $params);
+
+        [$sql, $params] = $from('missing');
+        $missing = [];
+        $names = $this->metadataNames();
+        if ($names) {
+            $sums = implode(', ', array_map(static fn ($i) => 'COALESCE(SUM(NOT ' . self::FILLED . "), 0) AS m{$i}", array_keys($names)));
+            $row = $this->db->fetchNumeric("SELECT $sums" . $sql, [...$names, ...$params]);
+            foreach ($names as $i => $name) {
+                $missing[] = ['name' => $name, 'required' => in_array($name, $this->required(), true), 'count' => (int) $row[$i]];
+            }
+        }
+
+        $status = null;
+        if ($field = $this->expiryField()) {
+            [$sql, $params] = $from('status');
+            $row = $this->db->fetchAssociative('SELECT COUNT(*) AS total, COALESCE(SUM(' . self::EXPIRED . '), 0) AS expired' . $sql, [$field, time(), ...$params]);
+            $status = ['field' => $field, 'active' => (int) $row['total'] - (int) $row['expired'], 'expired' => (int) $row['expired']];
+        }
+
+        return [
+            'type' => array_map('intval', $types),
+            'ext' => array_map('intval', $ext),
+            'tag' => array_map(static fn ($r) => ['id' => (int) $r['id'], 'name' => $r['name'], 'count' => (int) $r['count']], $tags),
+            'usage' => ['used' => (int) $usage['used'], 'unused' => (int) $usage['total'] - (int) $usage['used']],
+            'missing' => $missing,
+            'status' => $status,
+        ];
+    }
+
+    /** Names of the metadata fields assets are expected to have. */
+    private function metadataNames(): array
+    {
+        $names = array_map(static fn ($d) => (string) $d->getName(), Predefined\Listing::getByTargetType('asset') ?? []);
+        $names = array_values(array_unique($names ?: self::METADATA));
+
+        return array_slice($names, 0, 20);
+    }
+
+    /** @return list<string> */
+    private function required(): array
+    {
+        return $this->fields->required();
+    }
+
+    private function expiryField(): ?string
+    {
+        $field = $this->dam['expiry_field'] ?? null;
+
+        return is_string($field) && $field !== '' ? $field : null;
     }
 
     /** An asset in full, for the detail drawer. */
@@ -109,7 +259,9 @@ final class AssetLibrary
             'versionCount' => $asset->getVersionCount(),
             'publicUrl' => $asset->getFrontendFullPath(),
             'storage' => $this->storage->kind(),
-            'metadata' => $this->metadata($asset),
+            'metadata' => $metadata = $this->metadata($asset),
+            'completeness' => $this->completeness($metadata),
+            'status' => $this->status($asset),
             'embedded' => $this->embedded($asset),
             'tags' => $this->tags($asset),
             'thumbnails' => $this->thumbnails($asset),
@@ -127,6 +279,33 @@ final class AssetLibrary
         }
 
         return $out;
+    }
+
+    /** Filled metadata fields out of all, and the same for the required ones. */
+    private function completeness(array $metadata): array
+    {
+        $filled = static fn (array $f) => (bool) array_filter($f['values'], static fn ($v) => $v !== null && $v !== '' && $v !== false);
+        $required = array_filter($metadata, static fn ($f) => $f['required']);
+
+        return [
+            'filled' => count(array_filter($metadata, $filled)),
+            'total' => count($metadata),
+            'requiredFilled' => count(array_filter($required, $filled)),
+            'required' => count($required),
+        ];
+    }
+
+    /** Usage rights: expired once the configured date field lies in the past. */
+    private function status(Asset $asset): ?array
+    {
+        $field = $this->expiryField();
+        if (!$field) {
+            return null;
+        }
+        $value = $asset->getMetadata($field);
+        $time = is_numeric($value) ? (int) $value : null;
+
+        return ['field' => $field, 'expires' => $time ? date('Y-m-d', $time) : null, 'expired' => $time !== null && $time < time()];
     }
 
     public static function tile(Asset $asset): array
@@ -337,6 +516,7 @@ final class AssetLibrary
             'group' => $group ?: null,
             'description' => $description ?: null,
             'options' => $type === 'select' ? array_values(array_filter(array_map('trim', explode(',', $config)), static fn (string $o) => $o !== '')) : [],
+            'required' => in_array($name, $this->required(), true),
             'values' => [],
         ];
     }

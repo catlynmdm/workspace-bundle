@@ -435,6 +435,10 @@ export interface MenuItemData {
   href?: string;
   icon?: string;
   count?: number;
+  /** "demo": shown in this demo but not usable */
+  tag?: string;
+  /** the class group of the classic admin: entries of one group fold under one heading */
+  group?: string;
 }
 
 export interface MenuSection {

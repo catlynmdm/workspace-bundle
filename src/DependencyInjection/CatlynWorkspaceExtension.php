@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Vezo\CatlynWorkspaceBundle\DependencyInjection;
 
+use Vezo\CatlynWorkspaceBundle\Apps\AppCatalog;
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Config\Resource\FileExistenceResource;
+use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
@@ -47,6 +50,20 @@ class CatlynWorkspaceExtension extends ConfigurableExtension implements PrependE
         $container->setParameter('catlyn_workspace.password_policy', $mergedConfig['password_policy']);
         $container->setParameter('catlyn_workspace.sso_buttons', $mergedConfig['sso_buttons']);
         $container->setParameter('catlyn_workspace.menu_sections', $mergedConfig['menu_sections']);
+        $showcase = $mergedConfig['demo'];
+        foreach ($showcase['login_buttons'] as $i => $button) {
+            $showcase['login_buttons'][$i]['icon'] = AppCatalog::iconUrl($button['icon']);
+        }
+        $container->setParameter('catlyn_workspace.demo', $showcase);
+        $container->setParameter('catlyn_workspace.dam', $mergedConfig['dam']);
+        $projectDir = (string) $container->getParameter('kernel.project_dir');
+        $container->setParameter('catlyn_workspace.apps', AppCatalog::build(dirname(__DIR__, 2), $projectDir, $mergedConfig['apps']));
+        // a package added or removed with Composer changes the list
+        $container->addResource(new FileResource(dirname(__DIR__, 2) . '/config/apps.json'));
+        $container->addResource(new FileExistenceResource($projectDir . '/vendor/composer/installed.json'));
+        if (is_file($projectDir . '/vendor/composer/installed.json')) {
+            $container->addResource(new FileResource($projectDir . '/vendor/composer/installed.json'));
+        }
         $demo = $mergedConfig['demo_login'] ?? [];
         $container->setParameter('catlyn_workspace.demo_login', !empty($demo['username'])
             ? ['username' => (string) $demo['username'], 'password' => (string) ($demo['password'] ?? '')]
@@ -72,6 +89,10 @@ class CatlynWorkspaceExtension extends ConfigurableExtension implements PrependE
             : '/';
         $prefix = rtrim('/' . trim($base, '/'), '/');
 
+        // the admin firewall has no context of its own, so Symfony uses its name
+        if (!$container->hasParameter('catlyn_workspace.firewall_context')) {
+            $container->setParameter('catlyn_workspace.firewall_context', 'catlyn_admin');
+        }
         $container->setParameter('catlyn_workspace.route_prefix', $prefix);
         $container->setParameter('catlyn_workspace.cookie_path', $prefix ?: '/');
         // at the root the workspace takes everything the admin and static files don't

@@ -52,8 +52,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px 10px;
-  padding: 12px 12px 12px;
+  gap: 10px 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
 }
 .ffield {
@@ -183,6 +183,10 @@
   height: 34px;
 }
 .filters-end .btn {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  padding: 0;
   color: var(--muted);
 }
 .filters-end .btn:disabled {
@@ -244,11 +248,11 @@
 }
 .list-card .body-row {
   height: auto;
-  min-height: 60px;
+  min-height: 40px;
   align-items: stretch;
 }
 .list-card .cell {
-  padding: 10px;
+  padding: 4px 10px;
   font-size: var(--fs-md);
   color: var(--text-2);
 }
@@ -273,8 +277,8 @@
   font-size: var(--fs-md);
 }
 .list-card .thumb {
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
 }
 .cell-stack {
   display: flex;

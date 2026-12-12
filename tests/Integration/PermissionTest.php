@@ -38,7 +38,7 @@ final class PermissionTest extends IntegrationTestCase
 
     private function login(User $user): string
     {
-        $this->client->loginUser(new SecurityUser($user), 'catlyn_workspace');
+        $this->client->loginUser(new SecurityUser($user), $this->firewallContext());
         $this->client->request('GET', $this->url('/'));
         preg_match('/"csrfToken":"([^"]+)"/', (string) $this->client->getResponse()->getContent(), $m);
 

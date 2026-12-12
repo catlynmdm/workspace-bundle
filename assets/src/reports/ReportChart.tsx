@@ -22,13 +22,17 @@ export function BarChart({ rows, label, format, total }: Props) {
       {rows.map((r, i) => {
         const pct = max > 0 && r.value ? Math.max(0.6, (r.value / max) * 100) : 0;
         return (
-          <div key={`${r.key}-${i}`} className={`rbar-row${hover === i ? ' is-hover' : ''}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+          <div key={`${r.key}-${i}`} className={`rbar-row${hover === i ? ' is-hover' : ''}${i === 0 && r.key !== null ? ' is-top' : ''}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+            <span className="rbar-rank" aria-hidden>{r.key === null ? '' : i + 1}</span>
             <span className={`rbar-label${r.key === null ? ' muted' : ''}`} title={label(r)}>
               {label(r)}
             </span>
             <span className="rbar-track">
               <span className="rbar-fill" style={{ width: `${pct}%` }} />
-              <span className="rbar-value">{r.value === null ? '–' : format(r.value)}</span>
+              <span className="rbar-value">
+                {r.value === null ? '–' : format(r.value)}
+                {total && r.value ? <small>{Math.round((r.value / total) * 1000) / 10} %</small> : null}
+              </span>
               {hover === i && (
                 <span className="chart-tip" style={{ left: `min(${pct}%, calc(100% - 160px))` }}>
                   <strong>{label(r)}</strong>

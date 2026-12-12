@@ -18,6 +18,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [show, setShow] = useState(false);
+  const [demoNote, setDemoNote] = useState(false);
+  const demoUrl = bootstrap.ssoButtons?.find((b) => b.demo)?.url;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,12 +133,29 @@ export function LoginPage() {
           <div className="auth-or">
             <span>{t('auth.or')}</span>
           </div>
-          {bootstrap.ssoButtons.map((b) => (
+          {bootstrap.ssoButtons.map((b) => b.demo ? (
+            <button key={b.label} type="button" className="btn btn-block" aria-expanded={demoNote} onClick={() => setDemoNote(true)}>
+              {b.icon &&
+                (b.icon.includes('/iconoir/') ? (
+                  <span className="auth-sso-icon" style={{ maskImage: `url("${b.icon}")`, WebkitMaskImage: `url("${b.icon}")` }} />
+                ) : (
+                  <img src={b.icon} alt="" width={18} height={18} />
+                ))}
+              {b.label}
+            </button>
+          ) : (
             <a key={b.url} className="btn btn-block" href={b.url}>
               {b.icon && <img src={b.icon} alt="" width={18} height={18} />}
               {b.label}
             </a>
           ))}
+          {demoNote && (
+            <div className="auth-showcase" role="status">
+              <strong>{t('demo.sso.title')}</strong>
+              <p>{t('demo.sso.text')}</p>
+              {demoUrl && <a className="btn btn-primary btn-sm" href={demoUrl} target="_blank" rel="noreferrer">{t('demo.request')}</a>}
+            </div>
+          )}
         </div>
       )}
     </>
