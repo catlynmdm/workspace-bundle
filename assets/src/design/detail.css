@@ -1334,3 +1334,53 @@ a.menu-item {
   height: 100%;
   object-fit: contain;
 }
+
+/* multiselect editor: chips plus a searchable dropdown */
+.mselect {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.mselect-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 200px;
+  cursor: pointer;
+}
+.mselect-list {
+  margin-top: 8px;
+}
+.mselect-list .check {
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+}
+.mselect-list .check:hover {
+  background: var(--surface-hover);
+}
+.chip-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+}
+.chip-x button {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.chip-x button:hover {
+  background: rgb(30 79 168 / 0.15);
+}
+.mselect-pop > .input {
+  width: 100%;
+}

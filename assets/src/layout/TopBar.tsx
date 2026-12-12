@@ -121,7 +121,7 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
               {initials}
             </span>
             <span className="user-btn-text">
-              <strong>{user.displayName}</strong>
+              <strong title={user.displayName}>{user.displayName.split(/\s+/)[0]}</strong>
               <span>{t(user.admin ? 'user.admin' : 'user.editor')}</span>
             </span>
             <Icon name="chevronDown" size={14} />

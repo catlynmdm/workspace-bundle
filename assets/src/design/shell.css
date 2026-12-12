@@ -377,10 +377,12 @@
   line-height: 1.25;
 }
 .user-btn-text strong {
+  white-space: nowrap;
   font-weight: 500;
   color: var(--text);
 }
 .user-btn-text span {
+  white-space: nowrap;
   font-size: var(--fs-sm);
   color: var(--muted);
 }

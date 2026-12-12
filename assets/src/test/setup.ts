@@ -16,6 +16,7 @@ shell.textContent = JSON.stringify({
   adminUrl: '/admin',
   csrfToken: 'test-token',
   locales: ['en', 'de'],
+  uiLanguages: ['en', 'de'],
   user: { id: 1, name: 'admin', displayName: 'Admin', email: null, language: 'en', admin: true, permissions: {} },
 });
 document.head.appendChild(shell);

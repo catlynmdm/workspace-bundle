@@ -138,24 +138,55 @@ registerFieldType(['multiselect', 'countrymultiselect', 'languagemultiselect'], 
       <Empty i18n={i18n} />
     );
   },
-  editor: ({ id, value, onChange, field }) => {
-    const list = (value as string[]) ?? [];
-    return (
-      <div id={id} className="option-grid" role="group" aria-label={field.title}>
-        {(field.config?.options ?? []).map((o) => (
-          <label key={o.value} className="check">
-            <input
-              type="checkbox"
-              checked={list.includes(o.value)}
-              onChange={() => onChange(list.includes(o.value) ? list.filter((x) => x !== o.value) : [...list, o.value])}
-            />
-            <span>{o.label}</span>
-          </label>
-        ))}
-      </div>
-    );
-  },
+  editor: ({ id, value, onChange, field }) => <MultiSelectEditor id={id} value={(value as string[]) ?? []} onChange={onChange} field={field} />,
 });
+
+/** Chosen values as chips, plus a dropdown to search and tick more. */
+function MultiSelectEditor({ id, value, onChange, field }: { id: string; value: string[]; onChange: (v: string[]) => void; field: EditorProps['field'] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const options = field.config?.options ?? [];
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? options.filter((o) => o.label.toLowerCase().includes(needle) || o.value.toLowerCase().includes(needle)) : options;
+  const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  return (
+    <div className="mselect">
+      {value.length > 0 && (
+        <span className="chips chips-wrap">
+          {value.map((v) => (
+            <span key={v} className="chip chip-x">
+              {optionLabel(field, v)}
+              <button type="button" aria-label={t('settings.remove', { name: optionLabel(field, v) })} onClick={() => toggle(v)}>
+                <Icon name="close" size={11} />
+              </button>
+            </span>
+          ))}
+        </span>
+      )}
+      <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(''); }}>
+        <Popover.Trigger id={id} className="input mselect-trigger" aria-label={field.title}>
+          <span className="muted">{value.length ? t('editor.addRelation') : t('filter.searchOptions')}</span>
+          <Icon name="chevronDown" size={14} />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content className="popover mselect-pop" align="start" sideOffset={6} collisionPadding={12}>
+            <input className="input" autoFocus placeholder={t('filter.searchOptions')} value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="checklist-items mselect-list" role="group" aria-label={field.title}>
+              {shown.map((o) => (
+                <label key={o.value} className="check">
+                  <input type="checkbox" checked={value.includes(o.value)} onChange={() => toggle(o.value)} />
+                  <span>{o.label}</span>
+                </label>
+              ))}
+              {shown.length === 0 && <p className="muted small checklist-empty">{t('filter.noOptions')}</p>}
+            </div>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
+}
 
 function boolLabel(v: unknown, labels: { yes?: string | null; no?: string | null } | undefined, i18n: ViewProps['i18n']) {
   return v ? labels?.yes || i18n.t('value.yes') : labels?.no || i18n.t('value.no');
