@@ -5,7 +5,6 @@ import { useI18n } from '../i18n';
 import logoLight from '../design/logo-light.svg';
 import background from '../design/login-background.jpg';
 
-const LANGUAGES = ['en', 'de'];
 const NAMES = { en: 'English', de: 'Deutsch' };
 
 /** Light brand panel on the left, the form card on the right; the panel drops away on small screens. */
@@ -39,7 +38,7 @@ export function AuthLayout({
         <div className="auth-card">
           <div className="auth-card-head">
             <img className="auth-logo" src={bootstrap.theme?.logo ?? logoLight} alt={bootstrap.title} />
-            <LocaleSelect label={t('auth.language')} value={language} onChange={onLanguage} locales={LANGUAGES} names={NAMES} small />
+            <LocaleSelect label={t('auth.language')} value={language} onChange={onLanguage} locales={bootstrap.uiLanguages} names={NAMES} small />
           </div>
           {children}
         </div>

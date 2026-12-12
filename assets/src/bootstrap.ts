@@ -47,6 +47,7 @@ export interface Bootstrap {
   csrfToken: string;
   logoutToken?: string;
   language: string;
+  uiLanguages: string[];
   locales: string[];
   /** where asset files live, for the storage icon */
   assetStorage?: 'local' | 's3' | 'azure' | 'other';

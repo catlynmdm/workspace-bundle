@@ -13,8 +13,6 @@ import { useLabel } from './Sidebar';
 import { PasswordDialog } from './AccountDialogs';
 import { Flag, LocaleSelect } from '../components/Flag';
 
-const UI_LANGUAGES = ['en', 'de'];
-
 /** Signs out with a fresh token: one from page load is stale once the classic admin was signed in to. */
 async function logout() {
   try {
@@ -146,7 +144,7 @@ export function TopBar({ suffix, onMenu, mobile }: { suffix: string; onMenu: () 
               </Dropdown.Item>
               <Dropdown.Separator className="menu-sep" />
               <Dropdown.Label className="menu-label">{t('top.uiLanguage')}</Dropdown.Label>
-              {UI_LANGUAGES.map((l) => (
+              {bootstrap.uiLanguages.map((l) => (
                 <Dropdown.Item
                   key={l}
                   className={`menu-item menu-icon-item${user.language === l ? ' is-current' : ''}`}

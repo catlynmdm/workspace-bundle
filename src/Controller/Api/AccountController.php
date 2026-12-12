@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Vezo\CatlynWorkspaceBundle\Security\PasswordPolicy;
+use Vezo\CatlynWorkspaceBundle\UiLanguages;
 
 /** The signed-in user's own account: profile, two-factor sign-in. Password: see AuthController. */
 class AccountController extends AbstractApiController
@@ -44,8 +45,8 @@ class AccountController extends AbstractApiController
             $errors['email'] = 'Enter a valid email address.';
         }
         $language = (string) ($data['language'] ?? $user->getLanguage());
-        if (!in_array($language, ['en', 'de'], true)) {
-            $errors['language'] = 'Choose English or German.';
+        if (!in_array($language, UiLanguages::SUPPORTED, true)) {
+            $errors['language'] = 'Choose one of the available languages.';
         }
         if ($errors) {
             return $this->ok(['error' => 'validation', 'errors' => $errors], Response::HTTP_UNPROCESSABLE_ENTITY);
