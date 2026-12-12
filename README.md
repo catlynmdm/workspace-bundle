@@ -551,6 +551,9 @@ still loads each element once.
 
 ## Development and tests
 
+Work on the bundle in the [monorepo](https://github.com/catlynmdm/catlyn): `git clone`, then
+`bin/dev-setup` starts the stack on port 8090 with an admin user and sample products.
+
 Frontend, in `assets/`:
 
 ```bash
