@@ -62,7 +62,7 @@ class FieldcollectionsType extends AbstractContainerType implements NestedFilter
         foreach ($this->items($value) as $submitted) {
             $type = (string) ($submitted['type'] ?? '');
             if (!isset($allowed[$type])) {
-                throw new \InvalidArgumentException(sprintf('Type "%s" is not allowed here.', $type));
+                throw new \InvalidArgumentException($this->text('Type "%type%" is not allowed here.', ['%type%' => $type]));
             }
             $index = $submitted['index'] ?? null;
             $item = is_int($index) && isset($old[$index]) && $old[$index]->getType() === $type ? $old[$index] : null;
@@ -76,7 +76,7 @@ class FieldcollectionsType extends AbstractContainerType implements NestedFilter
             $items[] = $item;
         }
         if ($max && count($items) > $max) {
-            throw new \InvalidArgumentException(sprintf('At most %d items are allowed.', $max));
+            throw new \InvalidArgumentException($this->text('At most %max% items are allowed.', ['%max%' => $max]));
         }
 
         $this->write($object, $definition, new Fieldcollection($items, $definition->getName()), $locale);

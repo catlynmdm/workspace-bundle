@@ -12,6 +12,7 @@ use Catlyn\Model\DataObject\ClassDefinition\Data;
 use Doctrine\DBAL\Connection;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Checks a class document before it reaches ClassDefinition::save(), so mistakes come
@@ -23,13 +24,20 @@ final class ClassValidator
     public const CLASS_ID = '/^[A-Za-z0-9_]{1,20}$/';
     public const FIELD_NAME = '/^[A-Za-z][A-Za-z0-9_]{0,62}$/';
 
-    private const CONTEXT_NAMES = ['object' => 'class', 'objectbrick' => 'object brick', 'fieldcollection' => 'field collection', 'classificationstore' => 'classification store key'];
+    /** "A … cannot hold a "x" field.", one sentence per context so each language can phrase it. */
+    private const CONTEXT_MESSAGES = [
+        'object' => 'A class cannot hold a "%type%" field.',
+        'objectbrick' => 'A object brick cannot hold a "%type%" field.',
+        'fieldcollection' => 'A field collection cannot hold a "%type%" field.',
+        'classificationstore' => 'A classification store key cannot hold a "%type%" field.',
+    ];
 
     public function __construct(
         private TypeCatalogue $types,
         #[Autowire(service: 'catlyn.implementation_loader.object.data')] private LoaderInterface $dataTypes,
         private Connection $db,
         #[Autowire(service: 'service_container')] private ContainerInterface $container,
+        private UiTranslator $i18n,
     ) {
     }
 
@@ -56,7 +64,7 @@ final class ClassValidator
             return ['name' => 'Start with a letter; use letters, digits and underscores only (at most 63).'];
         }
         if ((new ReservedWordsHelper())->isReservedWord($name)) {
-            return ['name' => sprintf('"%s" is a reserved word.', $name)];
+            return ['name' => $this->i18n->trans('"%id%" is a reserved word.', ['%id%' => $name])];
         }
         $other = ClassDefinition::getByName($name);
         if ($other && (string) $other->getId() !== $ownId) {
@@ -106,32 +114,32 @@ final class ClassValidator
     {
         $errors = [];
         $names = static fn (string $key): array => array_values(array_filter(array_map(static fn ($n) => ltrim(trim($n), '\\'), explode(',', (string) ($doc[$key] ?? ''))), static fn (string $n) => $n !== ''));
-        $one = function (string $key, string $base, string $what) use ($names, &$errors): void {
+        $one = function (string $key, string $base, string $message) use ($names, &$errors): void {
             $list = $names($key);
             if (count($list) > 1) {
                 $errors[$key] = 'Enter one class name.';
             } elseif ($list && !(class_exists($list[0]) && is_a($list[0], $base, true))) {
-                $errors[$key] = sprintf('"%s" is not a class that extends %s.', $list[0], $what);
+                $errors[$key] = $this->i18n->trans($message, ['%name%' => $list[0]]);
             }
         };
-        $one('parentClass', DataObject\Concrete::class, 'the data object class');
-        $one('listingParentClass', DataObject\Listing\Concrete::class, 'the object listing');
+        $one('parentClass', DataObject\Concrete::class, '"%name%" is not a class that extends the data object class.');
+        $one('listingParentClass', DataObject\Listing\Concrete::class, '"%name%" is not a class that extends the object listing.');
         foreach ($names('implementsInterfaces') as $name) {
             if (!interface_exists($name)) {
-                $errors['implementsInterfaces'] = sprintf('There is no interface "%s".', $name);
+                $errors['implementsInterfaces'] = $this->i18n->trans('There is no interface "%name%".', ['%name%' => $name]);
             }
         }
         foreach (['useTraits', 'listingUseTraits'] as $key) {
             foreach ($names($key) as $name) {
                 if (!trait_exists($name)) {
-                    $errors[$key] = sprintf('There is no trait "%s".', $name);
+                    $errors[$key] = $this->i18n->trans('There is no trait "%name%".', ['%name%' => $name]);
                 }
             }
         }
         foreach (['linkGeneratorReference' => ClassDefinition\LinkGeneratorInterface::class, 'previewGeneratorReference' => ClassDefinition\PreviewGeneratorInterface::class] as $key => $interface) {
             $ref = trim((string) ($doc[$key] ?? ''));
             if ($ref !== '' && !$this->generator($ref, $interface)) {
-                $errors[$key] = sprintf('Enter a class or @service that implements %s.', substr(strrchr($interface, '\\') ?: $interface, 1));
+                $errors[$key] = $this->i18n->trans('Enter a class or @service that implements %interface%.', ['%interface%' => substr(strrchr($interface, '\\') ?: $interface, 1)]);
             }
         }
 
@@ -167,7 +175,12 @@ final class ClassValidator
             $kind = (string) ($node['datatype'] ?? '');
             $entry = $this->types->get($type);
             if (!$entry || $entry['kind'] !== $kind) {
-                $errors[$path . '.fieldtype'] = sprintf('Unknown %s type "%s".', $kind ?: 'node', $type);
+                $errors[$path . '.fieldtype'] = match ($kind) {
+                    'data' => $this->i18n->trans('Unknown data type "%type%".', ['%type%' => $type]),
+                    'layout' => $this->i18n->trans('Unknown layout type "%type%".', ['%type%' => $type]),
+                    '' => $this->i18n->trans('Unknown node type "%type%".', ['%type%' => $type]),
+                    default => $this->i18n->trans('Unknown %kind% type "%type%".', ['%kind%' => $kind, '%type%' => $type]),
+                };
 
                 return;
             }
@@ -175,7 +188,7 @@ final class ClassValidator
                 return;
             }
             if (!$this->types->allows($type, $context)) {
-                $errors[$path . '.fieldtype'] = sprintf('A %s cannot hold a "%s" field.', self::CONTEXT_NAMES[$context] ?? $context, $type);
+                $errors[$path . '.fieldtype'] = $this->i18n->trans(self::CONTEXT_MESSAGES[$context] ?? 'A %context% cannot hold a "%type%" field.', ['%context%' => $context, '%type%' => $type]);
 
                 return;
             }
@@ -198,7 +211,7 @@ final class ClassValidator
             if ($fd) {
                 $fd->setName($name);
                 if ($fd->isForbiddenName()) {
-                    $errors[$path . '.name'] = sprintf('"%s" is reserved by Catlyn.', $name);
+                    $errors[$path . '.name'] = $this->i18n->trans('"%name%" is reserved by Catlyn.', ['%name%' => $name]);
 
                     return;
                 }
@@ -224,7 +237,7 @@ final class ClassValidator
             foreach ($node['options'] as $i => $option) {
                 $value = (string) ($option['value'] ?? '');
                 if (isset($values[$value])) {
-                    $errors[$path . '.options.' . $i] = sprintf('The value "%s" is used twice.', $value);
+                    $errors[$path . '.options.' . $i] = $this->i18n->trans('The value "%value%" is used twice.', ['%value%' => $value]);
                 }
                 $values[$value] = true;
             }
@@ -272,7 +285,7 @@ final class ClassValidator
         if (is_array($node['validUnits'] ?? null)) {
             foreach ($node['validUnits'] as $id) {
                 if (!DataObject\QuantityValue\Unit::getById((string) $id)) {
-                    $errors[$path . '.validUnits'] = sprintf('There is no unit "%s".', $id);
+                    $errors[$path . '.validUnits'] = $this->i18n->trans('There is no unit "%unit%".', ['%unit%' => (string) $id]);
                 }
             }
         }
@@ -284,12 +297,12 @@ final class ClassValidator
             foreach ($node['allowedTypes'] as $key) {
                 $found = $node['fieldtype'] === 'objectbricks' ? DataObject\Objectbrick\Definition::getByKey((string) $key) : DataObject\Fieldcollection\Definition::getByKey((string) $key);
                 if (!$found) {
-                    $errors[$path . '.allowedTypes'] = sprintf('There is no definition "%s".', $key);
+                    $errors[$path . '.allowedTypes'] = $this->i18n->trans('There is no definition "%key%".', ['%key%' => (string) $key]);
                 }
             }
         }
         if ((string) ($node['allowedClassId'] ?? '') !== '' && !ClassDefinition::getByName((string) $node['allowedClassId'])) {
-            $errors[$path . '.allowedClassId'] = sprintf('There is no class "%s".', $node['allowedClassId']);
+            $errors[$path . '.allowedClassId'] = $this->i18n->trans('There is no class "%class%".', ['%class%' => (string) $node['allowedClassId']]);
         }
 
         return $errors;

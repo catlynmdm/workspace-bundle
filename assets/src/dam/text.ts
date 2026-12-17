@@ -1,3 +1,5 @@
+import { fr } from './text.fr';
+import { it } from './text.it';
 import { format } from '../i18n/format';
 import { useI18n } from '../i18n';
 
@@ -554,7 +556,7 @@ const de: Record<DamKey, string> = {
 
 export function useDamText() {
   const { uiLocale } = useI18n();
-  const dict: Record<DamKey, string> = uiLocale === 'de' ? de : en;
+  const dict: Record<DamKey, string> = ({ en, de, fr, it } as Record<string, Record<DamKey, string>>)[uiLocale] ?? en;
   return (key: DamKey, params?: Record<string, string | number>) =>
-    format(dict[key] ?? en[key], params);
+    format(dict[key] ?? en[key], params, uiLocale);
 }

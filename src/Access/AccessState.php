@@ -8,6 +8,7 @@ use Catlyn\Model\Element\Service as ElementService;
 use Catlyn\Model\User;
 use Catlyn\Model\User\Workspace\AbstractWorkspace;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * The rights of a user or role as plain arrays, and back. Reads and writes the same
@@ -60,14 +61,14 @@ final class AccessState
      *
      * @throws ValidationFailed
      */
-    public static function write(User\UserRole $ur, array $data, array $known): array
+    public static function write(User\UserRole $ur, array $data, array $known, UiTranslator $i18n): array
     {
         $errors = [];
 
         if (array_key_exists('permissions', $data)) {
             $keys = self::strings($data['permissions']);
             if ($unknown = array_diff($keys, $known['permissions'])) {
-                $errors['permissions'] = 'Unknown permission: ' . implode(', ', $unknown);
+                $errors['permissions'] = $i18n->trans('Unknown permission: %names%', ['%names%' => implode(', ', $unknown)]);
             } else {
                 $ur->setAllAclToFalse();
                 foreach ($keys as $key) {
@@ -78,7 +79,7 @@ final class AccessState
         if (array_key_exists('classes', $data)) {
             $ids = self::strings($data['classes']);
             if ($unknown = array_diff($ids, $known['classes'])) {
-                $errors['classes'] = 'Unknown class: ' . implode(', ', $unknown);
+                $errors['classes'] = $i18n->trans('Unknown class: %names%', ['%names%' => implode(', ', $unknown)]);
             }
             $ur->setClasses($ids);
         }
@@ -100,7 +101,7 @@ final class AccessState
         if (isset($data['workspaces']) && is_array($data['workspaces'])) {
             foreach (self::TYPES as $type) {
                 if (array_key_exists($type, $data['workspaces'])) {
-                    $rows = self::workspaceRows($ur, $type, (array) $data['workspaces'][$type], $errors);
+                    $rows = self::workspaceRows($ur, $type, (array) $data['workspaces'][$type], $errors, $i18n);
                     match ($type) {
                         'object' => $ur->setWorkspacesObject(array_filter($rows, static fn ($w) => $w instanceof User\Workspace\DataObject)),
                         'asset' => $ur->setWorkspacesAsset(array_filter($rows, static fn ($w) => $w instanceof User\Workspace\Asset)),
@@ -112,7 +113,7 @@ final class AccessState
         if ($ur instanceof User && array_key_exists('roles', $data)) {
             $ids = array_values(array_unique(array_map('intval', (array) $data['roles'])));
             if ($unknown = array_diff($ids, $known['roles'])) {
-                $errors['roles'] = 'Unknown role: ' . implode(', ', $unknown);
+                $errors['roles'] = $i18n->trans('Unknown role: %names%', ['%names%' => implode(', ', $unknown)]);
             }
             $ur->setRoles($ids);
         }
@@ -150,7 +151,7 @@ final class AccessState
     }
 
     /** @return list<AbstractWorkspace> */
-    private static function workspaceRows(User\UserRole $ur, string $type, array $rows, array &$errors): array
+    private static function workspaceRows(User\UserRole $ur, string $type, array $rows, array &$errors, UiTranslator $i18n): array
     {
         $out = [];
         $seen = [];
@@ -158,12 +159,16 @@ final class AccessState
             $path = is_array($row) ? trim((string) ($row['path'] ?? '')) : '';
             $element = $path !== '' ? ElementService::getElementByPath($type, $path) : null;
             if (!$element) {
-                $errors["workspaces.$type.$i"] = sprintf('No %s at "%s".', $type, $path);
+                $errors["workspaces.$type.$i"] = $i18n->trans(match ($type) {
+                    'object' => 'No object at "%path%".',
+                    'asset' => 'No asset at "%path%".',
+                    default => 'No document at "%path%".',
+                }, ['%path%' => $path]);
                 continue;
             }
             $path = $element->getRealFullPath();
             if (isset($seen[$path])) {
-                $errors["workspaces.$type.$i"] = sprintf('"%s" is listed twice.', $path);
+                $errors["workspaces.$type.$i"] = $i18n->trans('"%path%" is listed twice.', ['%path%' => $path]);
                 continue;
             }
             $seen[$path] = true;

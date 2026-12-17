@@ -6,6 +6,7 @@ namespace Vezo\CatlynWorkspaceBundle\Asset;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Large files arrive in parts: start an upload, send the parts in order, then complete it
@@ -23,6 +24,7 @@ class ChunkedUploads
     public function __construct(
         #[Autowire('%kernel.project_dir%/var/tmp/catlyn-workspace-uploads')]
         private string $dir,
+        private UiTranslator $i18n,
     ) {
         $this->fs = new Filesystem();
     }
@@ -68,7 +70,7 @@ class ChunkedUploads
             return $meta;
         }
         if ($index !== $meta['next']) {
-            throw new \InvalidArgumentException(sprintf('Expected part %d, got %d.', $meta['next'], $index));
+            throw new \InvalidArgumentException($this->i18n->trans('Expected part %expected%, got %got%.', ['%expected%' => $meta['next'], '%got%' => $index]));
         }
         if (strlen($data) > self::CHUNK_SIZE || $meta['received'] + strlen($data) > $meta['size']) {
             throw new \InvalidArgumentException('The part is larger than announced.');
@@ -87,7 +89,7 @@ class ChunkedUploads
         $meta = $this->meta($id, $userId);
         $file = $this->path($id) . '/data';
         if ($meta['received'] !== $meta['size'] || (is_file($file) ? filesize($file) : 0) !== $meta['size']) {
-            throw new \InvalidArgumentException(sprintf('Received %d of %d bytes.', $meta['received'], $meta['size']));
+            throw new \InvalidArgumentException($this->i18n->trans('Received %received% of %size% bytes.', ['%received%' => $meta['received'], '%size%' => $meta['size']]));
         }
         if ($meta['size'] === 0) {
             touch($file);

@@ -76,7 +76,7 @@ class ClassificationstoreType extends AbstractContainerType implements NestedFil
             $groupId = (int) ($submitted['id'] ?? 0);
             $group = $available[$groupId] ?? null;
             if (!$group) {
-                throw new \InvalidArgumentException(sprintf('Group %d is not allowed here.', $groupId));
+                throw new \InvalidArgumentException($this->text('Group %group% is not allowed here.', ['%group%' => $groupId]));
             }
             $active[$groupId] = true;
             $relations = $this->relations($group);

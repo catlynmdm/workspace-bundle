@@ -14,6 +14,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Vezo\CatlynWorkspaceBundle\FieldType\AssetPresenter;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Reads the asset library: folders, filtered asset pages and one asset in full.
@@ -46,10 +47,11 @@ final class AssetLibrary
     public function __construct(
         private Connection $db,
         private AssetStorage $storage,
+        private UiTranslator $i18n,
         #[Autowire('%catlyn_workspace.dam%')] private array $dam = [],
         private ?MetadataFields $fields = null,
     ) {
-        $this->fields ??= new MetadataFields($dam);
+        $this->fields ??= new MetadataFields($i18n, $dam);
     }
 
     /** @return list<array{id: int, name: string, path: string, hasChildren: bool}> */
@@ -384,7 +386,7 @@ final class AssetLibrary
             foreach ($byLanguage as $language => $value) {
                 $language = $field['localized'] ? (string) $language : '';
                 if (!in_array($language, $locales, true)) {
-                    $errors["metadata.$name"] = "Unknown language $language.";
+                    $errors["metadata.$name"] = $this->i18n->trans('Unknown language %language%.', ['%language%' => $language]);
                     continue;
                 }
                 try {

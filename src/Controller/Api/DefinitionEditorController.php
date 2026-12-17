@@ -148,7 +148,7 @@ class DefinitionEditorController extends AbstractApiController
     {
         $user = $this->account($request);
         if (!$user->isAllowed($kind)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', $kind));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => $kind]));
         }
     }
 

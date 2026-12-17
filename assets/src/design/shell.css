@@ -430,7 +430,7 @@
 }
 
 @media (max-width: 1500px) {
-  .locale span {
+  .locale .locale-caption {
     display: none;
   }
 }

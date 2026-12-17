@@ -13,6 +13,7 @@ use Catlyn\Model\DataObject\ClassDefinition\Service;
 use Catlyn\Model\DataObject\Fieldcollection;
 use Catlyn\Model\DataObject\Objectbrick;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Field collections and object bricks: fields in a layout tree like a class, saved the
@@ -24,7 +25,7 @@ final class Definitions
 
     public const KEY = '/^[A-Za-z][A-Za-z0-9_]{0,62}$/';
 
-    public function __construct(private ClassValidator $validator)
+    public function __construct(private ClassValidator $validator, private UiTranslator $i18n)
     {
     }
 
@@ -124,7 +125,7 @@ final class Definitions
         $removed = array_values(array_diff(array_keys(ClassDocument::fields(self::tree($def))), array_keys(ClassDocument::fields($layout))));
         $missing = array_values(array_diff($removed, $confirmed));
         if ($missing) {
-            throw new ValidationFailed(['_' => 'Confirm that the stored values of these fields will be lost: ' . implode(', ', $missing) . '.']);
+            throw new ValidationFailed(['_' => $this->i18n->trans('Confirm that the stored values of these fields will be lost: %fields%.', ['%fields%' => implode(', ', $missing)])]);
         }
 
         $def->setTitle(trim((string) ($doc['title'] ?? '')));
@@ -172,7 +173,7 @@ final class Definitions
         $probe = $kind === 'objectbricks' ? new Objectbrick\Definition() : new Fieldcollection\Definition();
         $probe->setKey($key);
         if ($probe->isForbiddenName()) {
-            return ['key' => sprintf('"%s" is reserved by Catlyn.', $key)];
+            return ['key' => $this->i18n->trans('"%name%" is reserved by Catlyn.', ['%name%' => $key])];
         }
         // class files are named after the key, so keys differing only in case collide
         foreach ($this->all($kind) as $def) {
@@ -199,7 +200,7 @@ final class Definitions
             if (!$class) {
                 $errors["classDefinitions.$i"] = 'Choose a class.';
             } elseif (!$class->getFieldDefinition($field) instanceof Objectbricks) {
-                $errors["classDefinitions.$i"] = sprintf('%s has no object bricks field "%s".', $class->getName(), $field);
+                $errors["classDefinitions.$i"] = $this->i18n->trans('%class% has no object bricks field "%field%".', ['%class%' => (string) $class->getName(), '%field%' => $field]);
             } else {
                 $out[$class->getName() . '.' . $field] = ['classname' => (string) $class->getName(), 'fieldname' => $field];
             }

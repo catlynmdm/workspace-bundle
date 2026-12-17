@@ -76,7 +76,7 @@ class ConfigTransferController extends AbstractApiController
     {
         $user = $this->account($request);
         if (!$user->isAllowed(Permissions::MANAGE_SETTINGS)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', Permissions::MANAGE_SETTINGS));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => Permissions::MANAGE_SETTINGS]));
         }
 
         return $user;

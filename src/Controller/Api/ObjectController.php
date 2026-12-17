@@ -142,7 +142,7 @@ class ObjectController extends AbstractApiController
     {
         $definition = ClassDefinition::getByName($class) ?? ClassDefinition::getById($class);
         if (!$definition) {
-            throw new NotFoundHttpException(sprintf('Unknown class "%s".', $class));
+            throw new NotFoundHttpException($this->i18n->trans('Unknown class "%class%".', ['%class%' => $class]));
         }
 
         return $definition;

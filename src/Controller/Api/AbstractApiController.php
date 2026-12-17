@@ -16,6 +16,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Contracts\Service\Attribute\Required;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 use Vezo\CatlynWorkspaceBundle\Schema\SchemaProvider;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
@@ -23,13 +24,17 @@ abstract class AbstractApiController extends AbstractController
 {
     protected SchemaProvider $schemas;
 
+    /** Messages with variable parts; plain ones are translated in ok(). */
+    protected UiTranslator $i18n;
+
     private CsrfProtectionHandler $csrf;
 
     #[Required]
-    public function setDependencies(SchemaProvider $schemas, CsrfProtectionHandler $csrf): void
+    public function setDependencies(SchemaProvider $schemas, CsrfProtectionHandler $csrf, UiTranslator $i18n): void
     {
         $this->schemas = $schemas;
         $this->csrf = $csrf;
+        $this->i18n = $i18n;
     }
 
     /** Current Catlyn user; also checks workspace and object access, and CSRF for writes. */
@@ -38,7 +43,7 @@ abstract class AbstractApiController extends AbstractController
         $user = $this->account($request);
         foreach (array_filter(['objects', $permission]) as $key) {
             if (!$user->isAllowed($key)) {
-                throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', $key));
+                throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => $key]));
             }
         }
 
@@ -59,7 +64,7 @@ abstract class AbstractApiController extends AbstractController
         }
         $user = $securityUser->getUser();
         if (!$user->isAllowed(Permissions::ACCESS)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', Permissions::ACCESS));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => Permissions::ACCESS]));
         }
         if (!$request->isMethodSafe()) {
             $this->csrf->checkCsrfToken($request);
@@ -86,7 +91,7 @@ abstract class AbstractApiController extends AbstractController
     {
         $schema = $this->schemas->getByName($class);
         if (!$schema) {
-            throw new NotFoundHttpException(sprintf('Unknown class "%s".', $class));
+            throw new NotFoundHttpException($this->i18n->trans('Unknown class "%class%".', ['%class%' => $class]));
         }
 
         return $schema;
@@ -104,7 +109,8 @@ abstract class AbstractApiController extends AbstractController
 
     protected function ok(mixed $data, int $status = 200): JsonResponse
     {
-        $response = new JsonResponse($data, $status);
+        // user-facing messages in the interface language
+        $response = new JsonResponse($this->i18n->translatePayload($data), $status);
         $response->setEncodingOptions(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         return $response;

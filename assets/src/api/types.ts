@@ -269,6 +269,8 @@ export interface DetailSectionConfig {
 export interface Channel {
   code: string;
   name: string;
+  /** The name in the interface language, for display. */
+  label?: string;
   icon: string | null;
   /** Configured locales; empty means every locale. */
   locales: string[];

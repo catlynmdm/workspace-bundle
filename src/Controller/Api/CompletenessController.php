@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Vezo\CatlynWorkspaceBundle\Controller\Api;
 
-use Catlyn\Model\DataObject;
 use Catlyn\Model\DataObject\ClassDefinition;
+use Catlyn\Model\DataObject;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,6 +16,7 @@ use Vezo\CatlynWorkspaceBundle\Completeness\CompletenessInput;
 use Vezo\CatlynWorkspaceBundle\Completeness\CompletenessStore;
 use Vezo\CatlynWorkspaceBundle\Completeness\RuleRepository;
 use Vezo\CatlynWorkspaceBundle\Config\ConfigTransfer;
+use Vezo\CatlynWorkspaceBundle\I18n\DataModelLabels;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
 /**
@@ -27,6 +28,7 @@ class CompletenessController extends AbstractApiController
         private ChannelRepository $channels,
         private RuleRepository $rules,
         private CompletenessStore $store,
+        private ?DataModelLabels $labels = null,
     ) {
     }
 
@@ -35,7 +37,13 @@ class CompletenessController extends AbstractApiController
     {
         $this->guard($request);
 
-        return $this->ok(['channels' => $this->channels->all()]);
+        return $this->ok(['channels' => $this->labelled()]);
+    }
+
+    /** The channels, each with its name in the interface language as "label"; "name" stays as saved. */
+    private function labelled(): array
+    {
+        return array_map(fn (array $c) => $c + ['label' => $this->labels ? $this->labels->label($c['name']) : $c['name']], $this->channels->all());
     }
 
     /** Body: {channels: [{code, name, icon?, locales[]}]}, replaces the list. */
@@ -44,7 +52,7 @@ class CompletenessController extends AbstractApiController
     {
         $this->guard($request, Permissions::CONFIGURE);
         try {
-            $out = CompletenessInput::channels((array) ($this->body($request)['channels'] ?? []));
+            $out = CompletenessInput::channels((array) ($this->body($request)['channels'] ?? []), $this->i18n);
         } catch (InvalidArgumentException $e) {
             throw new BadRequestHttpException($e->getMessage());
         }
@@ -69,7 +77,7 @@ class CompletenessController extends AbstractApiController
         $this->guard($request, Permissions::CONFIGURE);
         $schema = $this->schemaFor($class);
         try {
-            $rules = CompletenessInput::rules($schema, (array) ($this->body($request)['rules'] ?? []), array_column($this->channels->all(), 'code'));
+            $rules = CompletenessInput::rules($schema, (array) ($this->body($request)['rules'] ?? []), array_column($this->channels->all(), 'code'), $this->i18n);
         } catch (InvalidArgumentException $e) {
             throw new BadRequestHttpException($e->getMessage());
         }
@@ -101,6 +109,6 @@ class CompletenessController extends AbstractApiController
         $langs = DataObject\Service::getLanguagePermissions($object, $user, 'lView');
         $scores = array_values(array_filter($scores, static fn ($s) => $langs === null || isset($langs[$s['locale']])));
 
-        return $this->ok(['channels' => $this->channels->all(), 'scores' => $scores, 'hasRules' => (bool) $this->rules->forClass($object->getClassId())]);
+        return $this->ok(['channels' => $this->labelled(), 'scores' => $scores, 'hasRules' => (bool) $this->rules->forClass($object->getClassId())]);
     }
 }

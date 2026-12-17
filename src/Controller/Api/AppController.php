@@ -12,6 +12,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Vezo\CatlynWorkspaceBundle\Apps\AppCatalog;
 use Vezo\CatlynWorkspaceBundle\Apps\AppManager;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
@@ -27,7 +28,9 @@ class AppController extends AbstractApiController
     {
         $user = $this->manager($request);
 
-        return $this->ok(['apps' => $this->apps->all(), 'canInstall' => $user->isAdmin(), 'contactUrl' => $this->apps->contactUrl()]);
+        $language = $this->i18n->locale();
+
+        return $this->ok(['apps' => array_map(static fn (array $a) => AppCatalog::localize($a, $language), $this->apps->all()), 'canInstall' => $user->isAdmin(), 'contactUrl' => $this->apps->contactUrl()]);
     }
 
     /** What the page that opens an app needs; for everyone who may use the app. */
@@ -35,9 +38,9 @@ class AppController extends AbstractApiController
     public function about(string $id, Request $request): JsonResponse
     {
         $user = $this->account($request);
-        $app = $this->app($id);
+        $app = AppCatalog::localize($this->app($id), $this->i18n->locale());
         if ($app['permission'] !== null && !$user->isAllowed($app['permission'])) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', $app['permission']));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => $app['permission']]));
         }
         $href = $app['href'];
         $local = $href !== null && str_starts_with($href, '/') && !str_starts_with($href, '//');
@@ -111,7 +114,7 @@ class AppController extends AbstractApiController
     {
         $user = $this->account($request);
         if (!$user->isAllowed(Permissions::MANAGE_SETTINGS)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', Permissions::MANAGE_SETTINGS));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => Permissions::MANAGE_SETTINGS]));
         }
 
         return $user;
@@ -130,7 +133,7 @@ class AppController extends AbstractApiController
 
     private function app(string $id): array
     {
-        return $this->apps->get($id) ?? throw new NotFoundHttpException(sprintf('Unknown app "%s".', $id));
+        return $this->apps->get($id) ?? throw new NotFoundHttpException($this->i18n->trans('Unknown app "%app%".', ['%app%' => $id]));
     }
 
     /** An app this demo only shows cannot be switched, installed or removed from the page. */

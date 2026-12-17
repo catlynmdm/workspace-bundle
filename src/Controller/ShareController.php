@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Vezo\CatlynWorkspaceBundle\Asset\ShareLinks;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Serves an asset behind a public link without signing in. The file is sent as a sandboxed
@@ -18,7 +19,7 @@ use Vezo\CatlynWorkspaceBundle\Asset\ShareLinks;
  */
 class ShareController extends AbstractController
 {
-    public function __construct(private ShareLinks $links)
+    public function __construct(private ShareLinks $links, private UiTranslator $i18n)
     {
     }
 
@@ -27,7 +28,7 @@ class ShareController extends AbstractController
     {
         $asset = $this->links->open($token);
         if (!$asset) {
-            return new Response('This link is not valid or has expired.', Response::HTTP_NOT_FOUND, [
+            return new Response($this->i18n->trans('This link is not valid or has expired.'), Response::HTTP_NOT_FOUND, [
                 'Content-Type' => 'text/plain; charset=utf-8',
                 'X-Robots-Tag' => 'noindex',
             ]);

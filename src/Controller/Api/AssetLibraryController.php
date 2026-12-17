@@ -237,7 +237,7 @@ class AssetLibraryController extends AbstractApiController
         $asset = $this->asset($id, $user, 'delete');
         $used = $asset->getDependencies()->getRequiredByTotalCount();
         if ($used > 0 && empty($this->body($request)['force'])) {
-            return $this->ok(['error' => 'in_use', 'message' => sprintf('%s is used by %d elements.', $asset->getFilename(), $used), 'usage' => $used], Response::HTTP_CONFLICT);
+            return $this->ok(['error' => 'in_use', 'message' => $this->i18n->trans('%name% is used by %usage% elements.', ['%name%' => (string) $asset->getFilename(), '%usage%' => $used]), 'usage' => $used], Response::HTTP_CONFLICT);
         }
         $asset->delete();
 
@@ -263,7 +263,7 @@ class AssetLibraryController extends AbstractApiController
             $errors['name'] = 'The file needs a name.';
         }
         if ($size < 0 || $size > $this->maxUploadMb * 1024 * 1024) {
-            $errors['size'] = sprintf('Files can be at most %d MB.', $this->maxUploadMb);
+            $errors['size'] = $this->i18n->trans('Files can be at most %size% MB.', ['%size%' => $this->maxUploadMb]);
         }
         if ($errors) {
             return $this->invalid(new ValidationFailed($errors));
@@ -312,7 +312,7 @@ class AssetLibraryController extends AbstractApiController
         if (($this->body($request)['duplicates'] ?? 'ask') !== 'keep') {
             $same = $this->library->duplicates($user, (string) md5_file($file));
             if ($same) {
-                return $this->ok(['error' => 'duplicate', 'message' => sprintf('%s is in the library already.', $meta['name']), 'duplicates' => $same], Response::HTTP_CONFLICT);
+                return $this->ok(['error' => 'duplicate', 'message' => $this->i18n->trans('%name% is in the library already.', ['%name%' => $meta['name']]), 'duplicates' => $same], Response::HTTP_CONFLICT);
             }
         }
         if ($meta['size'] > $this->uploadJobMb * 1024 * 1024) {
@@ -377,7 +377,7 @@ class AssetLibraryController extends AbstractApiController
     {
         $user = $this->damUser($request);
         if (!$user->isAllowed('tags_configuration')) {
-            throw new AccessDeniedHttpException('Missing permission "tags_configuration".');
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => 'tags_configuration']));
         }
         $parts = array_values(array_filter(array_map('trim', explode('/', (string) ($this->body($request)['name'] ?? ''))), static fn (string $p) => $p !== ''));
         if (!$parts || array_filter($parts, static fn (string $p) => mb_strlen($p) > 255)) {
@@ -590,7 +590,7 @@ class AssetLibraryController extends AbstractApiController
     private function mayEditFields(User $user): void
     {
         if (!$user->isAllowed('asset_metadata')) {
-            throw new AccessDeniedHttpException('Missing permission "asset_metadata".');
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => 'asset_metadata']));
         }
     }
 
@@ -618,7 +618,7 @@ class AssetLibraryController extends AbstractApiController
         foreach ($parts as $part) {
             $clean = ElementService::getValidKey(trim($part), 'asset');
             if ($clean === '' || $clean !== trim($part) || $part === '.' || $part === '..') {
-                throw new ValidationFailed(['path' => sprintf('"%s" cannot be a folder name.', $part)]);
+                throw new ValidationFailed(['path' => $this->i18n->trans('"%name%" cannot be a folder name.', ['%name%' => $part])]);
             }
             $existing = Asset::getByPath(rtrim($folder->getRealFullPath(), '/') . '/' . $clean);
             if ($existing instanceof Asset\Folder) {
@@ -626,7 +626,7 @@ class AssetLibraryController extends AbstractApiController
                 continue;
             }
             if ($existing) {
-                throw new ValidationFailed(['path' => sprintf('A file named "%s" is in the way of the folder.', $clean)]);
+                throw new ValidationFailed(['path' => $this->i18n->trans('A file named "%name%" is in the way of the folder.', ['%name%' => $clean])]);
             }
             $this->may($folder, 'create', $user);
             $folder = Asset\Service::createFolderByPath(rtrim($folder->getRealFullPath(), '/') . '/' . $clean);
@@ -639,7 +639,7 @@ class AssetLibraryController extends AbstractApiController
     private function mayTag(User $user): void
     {
         if (!$user->isAllowed('tags_assignment')) {
-            throw new AccessDeniedHttpException('Missing permission "tags_assignment".');
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => 'tags_assignment']));
         }
     }
 
@@ -650,7 +650,7 @@ class AssetLibraryController extends AbstractApiController
         foreach (array_unique(array_map('intval', $ids)) as $tagId) {
             $tag = Tag::getById($tagId);
             if (!$tag) {
-                throw new ValidationFailed(['tags' => "Unknown tag $tagId."]);
+                throw new ValidationFailed(['tags' => $this->i18n->trans('Unknown tag %tag%.', ['%tag%' => $tagId])]);
             }
             $tags[] = $tag;
         }
@@ -662,7 +662,7 @@ class AssetLibraryController extends AbstractApiController
     {
         $user = $this->account($request);
         if (!$user->isAllowed(self::PERMISSION)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', self::PERMISSION));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => self::PERMISSION]));
         }
 
         return $user;
@@ -693,7 +693,19 @@ class AssetLibraryController extends AbstractApiController
     private function may(Asset $asset, string $right, User $user): void
     {
         if (!$asset->isAllowed($right, $user)) {
-            throw new AccessDeniedHttpException(sprintf('You may not %s %s.', $right === 'publish' ? 'change' : $right, $asset->getRealFullPath()));
+            // one sentence per right, so each language can word it
+            $message = match ($right) {
+                'list' => 'You may not list %path%.',
+                'view' => 'You may not view %path%.',
+                'create' => 'You may not create %path%.',
+                'delete' => 'You may not delete %path%.',
+                'publish' => 'You may not change %path%.',
+                'versions' => 'You may not versions %path%.',
+                'settings' => 'You may not settings %path%.',
+                'rename' => 'You may not rename %path%.',
+                default => 'You may not %right% %path%.',
+            };
+            throw new AccessDeniedHttpException($this->i18n->trans($message, ['%right%' => $right, '%path%' => $asset->getRealFullPath()]));
         }
     }
 
@@ -748,7 +760,7 @@ class AssetLibraryController extends AbstractApiController
             throw new ValidationFailed(['file' => 'No file uploaded.']);
         }
         if ($file->getSize() > $this->maxUploadMb * 1024 * 1024) {
-            throw new ValidationFailed(['file' => sprintf('Files can be at most %d MB.', $this->maxUploadMb)]);
+            throw new ValidationFailed(['file' => $this->i18n->trans('Files can be at most %size% MB.', ['%size%' => $this->maxUploadMb])]);
         }
 
         return $file;

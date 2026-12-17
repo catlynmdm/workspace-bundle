@@ -40,7 +40,36 @@
                 "name": "OpenID Connect",
                 "logo": "brand:openid"
             }
-        ]
+        ],
+        "translations": {
+            "de": {
+                "name": "Single Sign-on",
+                "description": "Anmeldung mit Microsoft Entra ID, Google oder jedem OpenID-Connect-Anbieter. Mit Anmeldeprotokoll.",
+                "tags": [
+                    "Anmeldung",
+                    "Rollenzuordnung",
+                    "Anmeldeprotokoll"
+                ]
+            },
+            "fr": {
+                "name": "Authentification unique",
+                "description": "Connexion avec Microsoft Entra ID, Google ou tout fournisseur OpenID Connect. Avec un journal des connexions.",
+                "tags": [
+                    "Connexion",
+                    "Correspondance des rôles",
+                    "Journal des connexions"
+                ]
+            },
+            "it": {
+                "name": "Single sign-on",
+                "description": "Accesso con Microsoft Entra ID, Google o qualsiasi provider OpenID Connect. Con registro degli accessi.",
+                "tags": [
+                    "Accesso",
+                    "Mappatura dei ruoli",
+                    "Registro accessi"
+                ]
+            }
+        }
     },
     "cloud-storage": {
         "name": "Cloud Storage",
@@ -72,7 +101,36 @@
             {
                 "name": "S3-compatible (MinIO, Wasabi…)"
             }
-        ]
+        ],
+        "translations": {
+            "de": {
+                "name": "Cloud-Speicher",
+                "description": "Assets, Vorschaubilder und Versionen in Amazon S3, Azure Blob Storage oder Google Cloud Storage ablegen, eingerichtet in einer Maske statt in YAML.",
+                "tags": [
+                    "Assets",
+                    "Vorschaubilder",
+                    "Versionen"
+                ]
+            },
+            "fr": {
+                "name": "Stockage cloud",
+                "description": "Stockez assets, miniatures et versions dans Amazon S3, Azure Blob Storage ou Google Cloud Storage, configurés depuis un écran plutôt qu’en YAML.",
+                "tags": [
+                    "Assets",
+                    "Miniatures",
+                    "Versions"
+                ]
+            },
+            "it": {
+                "name": "Archiviazione cloud",
+                "description": "Conservi asset, miniature e versioni in Amazon S3, Azure Blob Storage o Google Cloud Storage, configurati da una schermata invece che in YAML.",
+                "tags": [
+                    "Asset",
+                    "Miniature",
+                    "Versioni"
+                ]
+            }
+        }
     },
     "ai-assistant": {
         "name": "AI Assistant",
@@ -109,7 +167,36 @@
                 "name": "Ollama",
                 "logo": "brand:ollama"
             }
-        ]
+        ],
+        "translations": {
+            "de": {
+                "name": "KI-Assistent",
+                "description": "Daten in Alltagssprache finden, anlegen, ändern und exportieren, in den Grenzen, die ein Administrator festlegt.",
+                "tags": [
+                    "Chat",
+                    "Berichte",
+                    "Aktivitätsprotokoll"
+                ]
+            },
+            "fr": {
+                "name": "Assistant IA",
+                "description": "Trouvez, créez, modifiez et exportez des données en langage courant, dans les limites fixées par un administrateur.",
+                "tags": [
+                    "Chat",
+                    "Rapports",
+                    "Journal d’activité"
+                ]
+            },
+            "it": {
+                "name": "Assistente IA",
+                "description": "Trovi, crei, aggiorni ed esporti dati chiedendo in linguaggio naturale, entro i limiti fissati da un amministratore.",
+                "tags": [
+                    "Chat",
+                    "Report",
+                    "Registro attività"
+                ]
+            }
+        }
     },
     "data-quality": {
         "name": "Data Quality",
@@ -126,6 +213,35 @@
         ],
         "href": "/admin/catlyn/data-quality",
         "permission": "catlyn_dq_view",
-        "docs": "https://github.com/catlynmdm/data-quality-bundle#readme"
+        "docs": "https://github.com/catlynmdm/data-quality-bundle#readme",
+        "translations": {
+            "de": {
+                "name": "Datenqualität",
+                "description": "Gewichtete Qualitätsregeln und Scores für Produkte und Stammdaten, mit Profilen je Klasse und Sprache.",
+                "tags": [
+                    "Regeln",
+                    "Scores",
+                    "Objekt-Tab"
+                ]
+            },
+            "fr": {
+                "name": "Qualité des données",
+                "description": "Règles de qualité pondérées et scores pour les produits et les données de référence, avec des profils par classe et par langue.",
+                "tags": [
+                    "Règles",
+                    "Scores",
+                    "Onglet objet"
+                ]
+            },
+            "it": {
+                "name": "Qualità dei dati",
+                "description": "Regole di qualità ponderate e punteggi per prodotti e dati anagrafici, con profili per classe e lingua.",
+                "tags": [
+                    "Regole",
+                    "Punteggi",
+                    "Scheda oggetto"
+                ]
+            }
+        }
     }
 }

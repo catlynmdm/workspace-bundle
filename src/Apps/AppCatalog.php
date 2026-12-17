@@ -60,6 +60,11 @@ final class AppCatalog
                 'icon' => self::iconUrl($icon),
                 'color' => isset($app['color']) && preg_match('/^#[0-9a-fA-F]{6}$/', (string) $app['color']) ? (string) $app['color'] : null,
                 'tags' => array_values(array_map('strval', (array) ($app['tags'] ?? []))),
+                // name, description and tags per interface language, e.g. {"de": {"name": …}}
+                'translations' => array_filter(array_map(
+                    static fn ($t) => is_array($t) ? array_intersect_key($t, ['name' => 1, 'description' => 1, 'tags' => 1]) : null,
+                    (array) ($app['translations'] ?? [])
+                )),
                 'href' => isset($app['href']) ? (string) $app['href'] : null,
                 'path' => isset($app['path']) ? (string) $app['path'] : null,
                 'permission' => isset($app['permission']) ? (string) $app['permission'] : null,
@@ -76,6 +81,22 @@ final class AppCatalog
         uasort($out, static fn (array $a, array $b) => strcasecmp($a['name'], $b['name']));
 
         return $out;
+    }
+
+    /** The app's name, description and tags in the given interface language, where it has them. */
+    public static function localize(array $app, string $language): array
+    {
+        $t = $app['translations'][$language] ?? [];
+        foreach (['name', 'description'] as $key) {
+            if (isset($t[$key]) && is_string($t[$key]) && $t[$key] !== '') {
+                $app[$key] = $t[$key];
+            }
+        }
+        if (isset($t['tags']) && is_array($t['tags'])) {
+            $app['tags'] = array_values(array_map('strval', $t['tags']));
+        }
+
+        return $app;
     }
 
     /** `iconoir:<name>`, `app-icon:<name>` and `brand:<name>` become the address of that file; anything else is taken as an address. */

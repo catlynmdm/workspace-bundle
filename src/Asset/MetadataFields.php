@@ -8,6 +8,7 @@ use Catlyn\Model\Metadata\Predefined;
 use Catlyn\Model\Tool\SettingsStore;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * The custom metadata fields assets carry: Catlyn's predefined asset metadata, managed from
@@ -24,7 +25,7 @@ class MetadataFields
     /** @var list<string>|null */
     private ?array $required = null;
 
-    public function __construct(#[Autowire('%catlyn_workspace.dam%')] private array $dam = [])
+    public function __construct(private UiTranslator $i18n, #[Autowire('%catlyn_workspace.dam%')] private array $dam = [])
     {
     }
 
@@ -77,7 +78,7 @@ class MetadataFields
             $errors['name'] = 'A field with this name exists already.';
         }
         if (!in_array($type, self::TYPES, true)) {
-            $errors['type'] = 'Choose one of: ' . implode(', ', self::TYPES) . '.';
+            $errors['type'] = $this->i18n->trans('Choose one of: %types%.', ['%types%' => implode(', ', self::TYPES)]);
         }
         if ($type === 'select' && !$options) {
             $errors['options'] = 'A list field needs at least one option.';

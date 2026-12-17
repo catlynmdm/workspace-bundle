@@ -9,6 +9,7 @@ import { bootstrap } from '../bootstrap';
 import { useI18n } from '../i18n';
 import { useChannelParam, useDataLocale } from '../useDataLocale';
 import { WorkflowMenu } from '../detail/WorkflowMenu';
+import { SendActions } from '../detail/SendActions';
 import { CompletenessCard } from '../detail/CompletenessCard';
 import { HistoryCard } from '../detail/HistoryCard';
 import { ErrorState } from '../components/States';
@@ -127,7 +128,8 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
   const channels = useChannels();
   const [channelParam, setChannel] = useChannelParam();
   const channel = channelParam ?? channels.data?.[0]?.code ?? '';
-  const channelName = channels.data?.find((c) => c.code === channel)?.name ?? channel;
+  const found = channels.data?.find((c) => c.code === channel);
+  const channelName = found ? (found.label ?? found.name) : channel;
   const completeness = useObjectCompleteness(mode === 'view' ? obj.id : null);
   const workflow = useWorkflow(mode === 'view' ? obj.id : null);
   const workflows = workflow.data ?? [];
@@ -367,6 +369,7 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
             {headerExt.map(([name, e]) => (
               <e.component key={name} payload={payload} refresh={refresh} />
             ))}
+            {mode === 'view' && obj.id && <SendActions className={className} objectId={obj.id} disabled={dirty} />}
             {mode === 'view' && obj.id && workflows.length > 0 && <WorkflowMenu objectId={obj.id} workflows={workflows} disabled={dirty} onHistory={showHistory ? () => scrollTo('_history') : undefined} />}
             {mode === 'view' && obj.id && payload.permissions.save && (
               <Link className="btn btn-primary" to={`/classes/${className}/${obj.id}/edit?${searchParams}`}>
@@ -447,7 +450,7 @@ function DetailView({ mode, className, payload, sectionConfig, headerConfig, cla
               <select className="input input-sm fsel is-set" value={channel} onChange={(e) => setChannel(e.target.value)}>
                 {channels.data!.map((c) => (
                   <option key={c.code} value={c.code}>
-                    {c.name}
+                    {c.label ?? c.name}
                   </option>
                 ))}
               </select>

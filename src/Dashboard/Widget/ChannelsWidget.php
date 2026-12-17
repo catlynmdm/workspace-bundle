@@ -8,6 +8,7 @@ use Vezo\CatlynWorkspaceBundle\Completeness\ChannelRepository;
 use Vezo\CatlynWorkspaceBundle\Completeness\CompletenessStore;
 use Vezo\CatlynWorkspaceBundle\Dashboard\AbstractWidget;
 use Vezo\CatlynWorkspaceBundle\Dashboard\WidgetContext;
+use Vezo\CatlynWorkspaceBundle\I18n\DataModelLabels;
 
 /**
  * Channel readiness of every object of the class: one cell per channel and each language the
@@ -16,7 +17,7 @@ use Vezo\CatlynWorkspaceBundle\Dashboard\WidgetContext;
  */
 class ChannelsWidget extends AbstractWidget
 {
-    public function __construct(private ChannelRepository $channels)
+    public function __construct(private ChannelRepository $channels, private ?DataModelLabels $labels = null)
     {
     }
 
@@ -67,7 +68,7 @@ class ChannelsWidget extends AbstractWidget
             $count += $channelCount;
             $channels[] = [
                 'code' => $channel['code'],
-                'name' => $channel['name'],
+                'name' => $this->labels ? $this->labels->label($channel['name']) : $channel['name'],
                 'percent' => $channelCount ? $this->percent($channelSum, $channelCount) : null,
                 'ready' => $channelCount ? $this->readyEverywhere($context, [$channel]) : null,
                 'locales' => $locales,

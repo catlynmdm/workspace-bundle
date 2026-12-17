@@ -8,13 +8,14 @@ use Catlyn\Model\DataObject\ClassDefinition;
 use Catlyn\Model\User;
 use Doctrine\DBAL\Connection;
 use Vezo\CatlynWorkspaceBundle\Config\ClassConfigRepository;
+use Vezo\CatlynWorkspaceBundle\I18n\DataModelLabels;
 use Vezo\CatlynWorkspaceBundle\Query\ObjectWorkspaces;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
 /** The workspace's own entries: dashboard, one entry per data class, settings. */
 class CoreMenuProvider implements MenuProviderInterface
 {
-    public function __construct(private Connection $db, private ClassConfigRepository $configs)
+    public function __construct(private Connection $db, private ClassConfigRepository $configs, private ?DataModelLabels $labels = null)
     {
     }
 
@@ -38,11 +39,11 @@ class CoreMenuProvider implements MenuProviderInterface
                 yield new MenuItem(
                     'class:' . $class->getName(),
                     'products',
-                    $class->getTitle() ?: $class->getName(),
+                    $this->label($class->getTitle() ?: $class->getName()),
                     path: '/classes/' . rawurlencode($class->getName()),
                     icon: $class->getIcon() ?: 'class',
                     count: (int) ($counts[$class->getId()] ?? 0),
-                    group: trim((string) $class->getGroup()) ?: null,
+                    group: $this->label(trim((string) $class->getGroup()) ?: null),
                 );
             }
         }
@@ -50,5 +51,10 @@ class CoreMenuProvider implements MenuProviderInterface
         // class layouts or the workspace settings: either right opens the page
         $settings = $user->isAllowed(Permissions::CONFIGURE) ? Permissions::CONFIGURE : Permissions::MANAGE_SETTINGS;
         yield new MenuItem('settings', 'configuration', 'nav.settings', path: '/settings', icon: 'settings', permission: $settings);
+    }
+
+    private function label(?string $text): ?string
+    {
+        return $this->labels ? $this->labels->label($text) : $text;
     }
 }

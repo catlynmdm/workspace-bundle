@@ -52,7 +52,7 @@ class AccessController extends AbstractAccessController
         foreach ($classes as $class) {
             foreach ($byClass[$class['id']] ?? [] as $i => $layout) {
                 if ($i === 0) {
-                    $layouts[] = ['id' => $class['id'] . '_0', 'classId' => $class['id'], 'name' => 'Main layout', 'main' => true];
+                    $layouts[] = ['id' => $class['id'] . '_0', 'classId' => $class['id'], 'name' => $this->i18n->trans('Main layout'), 'main' => true];
                 }
                 $layouts[] = ['id' => $class['id'] . '_' . $layout->getId(), 'classId' => $class['id'], 'name' => (string) $layout->getName(), 'main' => false];
             }

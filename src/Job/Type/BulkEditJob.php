@@ -46,16 +46,16 @@ class BulkEditJob extends AbstractObjectJob
             $name = (string) ($change['field'] ?? '');
             $field = $schema['fields'][$name] ?? null;
             if (!$field || empty($field['capabilities']['editable']) || ($field['capabilities']['bulkEditable'] ?? true) === false || !empty($field['noteditable'])) {
-                throw new \InvalidArgumentException(sprintf('"%s" cannot be bulk edited.', $name));
+                throw new \InvalidArgumentException($this->i18n->trans('"%field%" cannot be bulk edited.', ['%field%' => $name]));
             }
             $mode = (string) ($change['mode'] ?? 'set');
             $isList = in_array($field['type'], self::LIST_TYPES, true);
             if (!in_array($mode, $isList ? ['set', 'clear', 'add', 'remove'] : ['set', 'clear'], true)) {
-                throw new \InvalidArgumentException(sprintf('Mode "%s" is not possible for "%s".', $mode, $field['title']));
+                throw new \InvalidArgumentException($this->i18n->trans('Mode "%mode%" is not possible for "%field%".', ['%mode%' => $mode, '%field%' => (string) $field['title']]));
             }
             $locale = $field['localized'] ? (string) ($change['locale'] ?? '') : null;
             if ($field['localized'] && !in_array($locale, Tool::getValidLanguages(), true)) {
-                throw new \InvalidArgumentException(sprintf('"%s" needs a language.', $field['title']));
+                throw new \InvalidArgumentException($this->i18n->trans('"%field%" needs a language.', ['%field%' => (string) $field['title']]));
             }
             $changes[] = ['field' => $name, 'mode' => $mode, 'value' => $mode === 'clear' ? null : ($change['value'] ?? null), 'locale' => $locale];
         }

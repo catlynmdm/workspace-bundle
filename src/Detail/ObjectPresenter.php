@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Vezo\CatlynWorkspaceBundle\Detail;
 
-use Catlyn\Model\DataObject;
 use Catlyn\Model\DataObject\ClassDefinition;
 use Catlyn\Model\DataObject\Concrete;
+use Catlyn\Model\DataObject;
 use Catlyn\Model\User;
 use Catlyn\Model\Version;
 use Catlyn\Tool;
@@ -15,6 +15,7 @@ use Vezo\CatlynWorkspaceBundle\Config\ClassConfigProvider;
 use Vezo\CatlynWorkspaceBundle\Event\DetailPayloadEvent;
 use Vezo\CatlynWorkspaceBundle\FieldType\FieldTypeRegistry;
 use Vezo\CatlynWorkspaceBundle\FieldType\ReferenceLoader;
+use Vezo\CatlynWorkspaceBundle\I18n\DataModelLabels;
 use Vezo\CatlynWorkspaceBundle\Schema\SchemaBuilder;
 use Vezo\CatlynWorkspaceBundle\Schema\SchemaProvider;
 
@@ -32,6 +33,7 @@ class ObjectPresenter
         private FieldTypeRegistry $fieldTypes,
         private ReferenceLoader $references,
         private EventDispatcherInterface $events,
+        private ?DataModelLabels $labels = null,
     ) {
     }
 
@@ -115,10 +117,11 @@ class ObjectPresenter
             ],
             'locale' => $ctx->locale,
             'permissions' => $ctx->permissions,
-            'layouts' => array_map(static fn ($id, $name) => ['id' => (string) $id, 'name' => $name], array_keys($ctx->layouts), $ctx->layouts),
+            'layouts' => array_map(fn ($id, $name) => ['id' => (string) $id, 'name' => $this->labels ? $this->labels->label((string) $name) : $name], array_keys($ctx->layouts), $ctx->layouts),
             'layoutId' => $ctx->layoutId,
-            'layout' => $ctx->layout,
-            'fields' => $ctx->fields,
+            // titles in the interface language; the context keeps the data model's own
+            'layout' => $this->labels ? $this->labels->tree($ctx->layout) : $ctx->layout,
+            'fields' => $this->labels ? $this->labels->tree($ctx->fields) : $ctx->fields,
             'values' => $values,
             'header' => $this->header($ctx, $values),
             'extensions' => [],

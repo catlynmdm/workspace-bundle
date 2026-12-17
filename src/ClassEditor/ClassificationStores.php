@@ -17,6 +17,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Classification stores: keys (one field definition each), groups of keys and
@@ -27,7 +28,7 @@ final class ClassificationStores
 {
     public const KEY_NAME = '/^[A-Za-z][A-Za-z0-9_]{0,189}$/';
 
-    public function __construct(private Connection $db, private ClassValidator $validator, private TypeCatalogue $types)
+    public function __construct(private Connection $db, private ClassValidator $validator, private TypeCatalogue $types, private UiTranslator $i18n)
     {
     }
 
@@ -146,7 +147,7 @@ final class ClassificationStores
             throw new ValidationFailed(['name' => 'A key with this name exists in this store.']);
         }
         if (!$this->types->allows($type, 'classificationstore')) {
-            throw new ValidationFailed(['type' => sprintf('A classification store key cannot be of type "%s".', $type)]);
+            throw new ValidationFailed(['type' => $this->i18n->trans('A classification store key cannot be of type "%type%".', ['%type%' => $type])]);
         }
         $definition = ['fieldtype' => $type, 'name' => $name, 'title' => $name, 'datatype' => 'data']
             + ($this->types->get($type)['defaults'] ?? []);
@@ -396,7 +397,7 @@ final class ClassificationStores
     {
         $users = $this->fieldsOn((int) $store->getId());
         if ($users) {
-            throw new ValidationFailed(['_' => sprintf('Still used by %s. Remove those fields first.', implode(', ', $users))]);
+            throw new ValidationFailed(['_' => $this->i18n->trans('Still used by %fields%. Remove those fields first.', ['%fields%' => implode(', ', $users)])]);
         }
         if ($confirm !== $store->getName()) {
             throw new ValidationFailed(['confirm' => 'Type the store name to confirm.']);

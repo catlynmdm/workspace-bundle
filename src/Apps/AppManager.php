@@ -75,6 +75,17 @@ class AppManager
     }
 
     /** @return list<array{label: string, icon: ?string}> */
+    /** In a public demo the workspace follows the browser language and offers no switcher. */
+    public function languageLocked(): bool
+    {
+        return (bool) ($this->demo['lock_language'] ?? false);
+    }
+
+    public function isActionRestricted(string $id): bool
+    {
+        return in_array($id, $this->demo['restricted_actions'] ?? [], true);
+    }
+
     public function demoLoginButtons(): array
     {
         return $this->isRestricted('sso') ? array_values($this->demo['login_buttons'] ?? []) : [];

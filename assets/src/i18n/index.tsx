@@ -2,6 +2,9 @@ import { format } from './format';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { messages, type MessageKey } from './messages';
 
+/** Each interface language in its own name, for the language pickers. */
+export const LANGUAGE_NAMES: Record<string, string> = { en: 'English', de: 'Deutsch', fr: 'Français', it: 'Italiano' };
+
 export interface I18n {
   uiLocale: string;
   t: (key: MessageKey, params?: Record<string, string | number>) => string;
@@ -32,7 +35,7 @@ export function createI18n(language: string): I18n {
   return {
     uiLocale,
     t: (key, params) =>
-      format(dict[key] ?? messages.en[key] ?? key, params),
+      format(dict[key] ?? messages.en[key] ?? key, params, uiLocale),
     number: (value, options) => (options ? new Intl.NumberFormat(uiLocale, options).format(value) : numberFmt.format(value)),
     date: (iso, withTime) => (withTime ? dateTimeFmt : dateFmt).format(new Date(iso)),
     relative: (iso) => {

@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES } from '../i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { bootstrap } from '../bootstrap';
@@ -183,7 +184,7 @@ export function UserDialog({ id, meta, onClose, onSaved, onCreated }: {
                         <label className="field">
                           <span>{a('user.language')}</span>
                           <LocaleSelect label={a('user.language')} value={draft.language} locales={meta.uiLanguages}
-                            names={{ en: 'English', de: 'Deutsch' }} onChange={(l) => set({ language: l })} />
+                            names={LANGUAGE_NAMES} onChange={(l) => set({ language: l })} />
                         </label>
                         <fieldset className="field acc-langs">
                           <legend>{a('user.contentLanguages')}</legend>

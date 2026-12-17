@@ -11,6 +11,7 @@ use Catlyn\Model\DataObject\ClassDefinition\Layout;
 use Catlyn\Model\DataObject\ClassDefinition\Service;
 use Catlyn\Model\User;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Custom layouts of a class: another arrangement of the class's own fields.
@@ -23,6 +24,10 @@ final class CustomLayouts
     public const OVERRIDES = ['title', 'tooltip', 'noteditable', 'invisible', 'width', 'height', 'labelWidth', 'labelAlign', 'style'];
 
     private const ID = '/^[A-Za-z0-9_-]{1,64}$/';
+
+    public function __construct(private UiTranslator $i18n)
+    {
+    }
 
     /** @return list<array> */
     public function list(ClassDefinition $class): array
@@ -129,11 +134,11 @@ final class CustomLayouts
             }
             $name = (string) ($node['name'] ?? '');
             if (!isset($known[$name])) {
-                $errors[$path . '.name'] = sprintf('The class has no field "%s". A custom layout can only show fields of its class.', $name);
+                $errors[$path . '.name'] = $this->i18n->trans('The class has no field "%name%". A custom layout can only show fields of its class.', ['%name%' => $name]);
             } elseif ($known[$name] !== ($node['fieldtype'] ?? null)) {
-                $errors[$path . '.fieldtype'] = sprintf('"%s" is a %s field in the class.', $name, $known[$name]);
+                $errors[$path . '.fieldtype'] = $this->i18n->trans('"%name%" is a %type% field in the class.', ['%name%' => $name, '%type%' => $known[$name]]);
             } elseif (isset($seen[strtolower($name)]) && $known[$name] !== 'localizedfields') {
-                $errors[$path . '.name'] = sprintf('"%s" is in the layout twice.', $name);
+                $errors[$path . '.name'] = $this->i18n->trans('"%name%" is in the layout twice.', ['%name%' => $name]);
             }
             $seen[strtolower($name)] = true;
         });

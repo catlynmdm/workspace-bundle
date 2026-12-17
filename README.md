@@ -160,6 +160,17 @@ catlyn_workspace:
         { username: demo, password: demo }
     sso_buttons:                     # extra buttons on the login page, e.g. from an SSO bundle
         - { label: 'Sign in with Microsoft', url: '/sso/entra/start', icon: '/bundles/mysso/entra.svg' }
+    object_actions:                  # "Send to …" buttons on the object page
+        - id: shopify
+          target: Shopify            # shown as "Send to Shopify", in the user's language
+          icon: 'brand:shopify'      # brand:<name>, iconoir:<name> or an image URL
+          classes: [Product]         # empty: every class
+          url: '/my-connector/shopify/send'   # gets a POST {"className", "id"}, answers {"message"}
+    demo:                            # public demo only
+        restricted_apps: [sso]       # shown, but only offer "Request a demo"
+        restricted_actions: [shopify]   # object_actions that only say they are off in the demo
+        lock_language: true          # no language switcher; the workspace follows the browser
+        contact_url: 'https://example.com/demo'
     dashboard:                       # default for users who haven't arranged their own
         widgets:
             - { type: totals, class: Product, size: 3 }
@@ -186,6 +197,21 @@ change their password, set up two-factor sign-in with an authenticator app (QR c
 a code to confirm), and choose whether signing in opens the last page or the dashboard. Turning
 two-factor sign-in off needs the password; when an admin requires it for the user, it can't be
 turned off.
+
+The workspace speaks English, German, French and Italian. Each user picks the language with the
+flag picker in the top bar (it sets the data language too, where the data has that language) or
+on the Account page; the login page has the same choice and
+otherwise follows the browser. API messages come back in
+the same language (catalogs in `translations/catlyn_workspace.*.yaml`). Marketplace apps can
+give their name, description and tags per language under `translations` in their app entry. With
+`demo.lock_language` the switcher is hidden and everyone sees the browser's language.
+
+Names from the data model (class names and groups, field, section and layout titles, option
+labels, yes/no labels, list column and filter labels, channel names) are shown in the same
+language through the admin translations (Settings → Translations → Admin in the classic admin),
+with the English text as the key; a name without a translation stays as it is. Country and
+language names come from the Unicode data in each language. The class editor always shows the
+names as saved.
 
 Sign-in security: five wrong passwords per user and IP lock the login for 15 minutes; the
 login and reset forms carry CSRF tokens; errors never say whether a user exists. Users who

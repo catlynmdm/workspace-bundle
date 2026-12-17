@@ -17,6 +17,7 @@ services:
             $passwordPolicy: "@=service('catlyn_workspace.settings').get('password_policy')"
             $ssoButtons: '%catlyn_workspace.sso_buttons%'
             $demoLogin: '%catlyn_workspace.demo_login%'
+            $objectActions: '%catlyn_workspace.object_actions%'
             $globalSearch: "@=service('catlyn_workspace.settings').get('global_search')"
             $theme: "@=service('catlyn_workspace.settings').get('theme')"
 

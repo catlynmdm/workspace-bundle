@@ -9,6 +9,7 @@ use Catlyn\Helper\ReservedWordsHelper;
 use Catlyn\Bundle\CoreBundle\OptionsProvider\SelectOptionsOptionsProvider;
 use Catlyn\Model\DataObject\SelectOptions\Config;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Select options: option lists that select fields share, saved as PHP enums
@@ -26,6 +27,10 @@ final class SelectOptionSets
 
     /** Catlyn labels each usage with one of these prefixes. */
     private const KINDS = ['Class ' => 'class', 'Field Collection ' => 'fieldcollection', 'Objectbrick ' => 'objectbrick', 'Classification Store ' => 'classificationstore'];
+
+    public function __construct(private UiTranslator $i18n)
+    {
+    }
 
     /** @return list<array{id: string, group: string, enumName: string, options: int, usage: list<array{kind: string, class: string, field: string}>, writable: bool}> */
     public function list(): array
@@ -71,7 +76,7 @@ final class SelectOptionSets
             throw new ValidationFailed(['id' => 'Start with a capital letter; use letters and digits only.']);
         }
         if ((new ReservedWordsHelper())->isReservedWord($id)) {
-            throw new ValidationFailed(['id' => sprintf('"%s" is a reserved word.', $id)]);
+            throw new ValidationFailed(['id' => $this->i18n->trans('"%id%" is a reserved word.', ['%id%' => $id])]);
         }
         // the enum file is named after the ID, so IDs differing only in case collide
         if ((new Config\Listing())->hasConfig($id)) {
@@ -100,7 +105,7 @@ final class SelectOptionSets
             if ($value === '') {
                 $errors["options.$i.value"] = 'Enter a value.';
             } elseif (isset($values[$value])) {
-                $errors["options.$i.value"] = sprintf('The value "%s" is used twice.', $value);
+                $errors["options.$i.value"] = $this->i18n->trans('The value "%value%" is used twice.', ['%value%' => $value]);
             }
             if ($name !== '' && !preg_match(self::CASE_NAME, $name)) {
                 $errors["options.$i.name"] = 'Use letters, digits and underscores, not starting with a digit.';
@@ -142,7 +147,7 @@ final class SelectOptionSets
     {
         $usage = self::usage($config);
         if ($usage) {
-            throw new ValidationFailed(['_' => 'Still used by ' . implode(', ', array_map(static fn (array $u) => $u['class'] . '.' . $u['field'], $usage)) . '.']);
+            throw new ValidationFailed(['_' => $this->i18n->trans('Still used by %fields%.', ['%fields%' => implode(', ', array_map(static fn (array $u) => $u['class'] . '.' . $u['field'], $usage))])]);
         }
         if (!self::writable($config)) {
             throw new ValidationFailed(['_' => 'These select options are defined in configuration files and cannot be deleted here.']);

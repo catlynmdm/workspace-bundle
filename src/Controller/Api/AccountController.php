@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Vezo\CatlynWorkspaceBundle\Apps\AppManager;
 use Vezo\CatlynWorkspaceBundle\Security\PasswordPolicy;
 use Vezo\CatlynWorkspaceBundle\UiLanguages;
 
@@ -24,7 +25,7 @@ class AccountController extends AbstractApiController
 {
     private const PENDING_SECRET = '_catlyn_workspace_2fa_pending';
 
-    public function __construct(private GoogleAuthenticatorInterface $totp, private PasswordPolicy $policy)
+    public function __construct(private GoogleAuthenticatorInterface $totp, private PasswordPolicy $policy, private ?AppManager $apps = null)
     {
     }
 
@@ -44,7 +45,10 @@ class AccountController extends AbstractApiController
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Enter a valid email address.';
         }
-        $language = (string) ($data['language'] ?? $user->getLanguage());
+        // a public demo keeps the stored language; the workspace follows the browser there
+        $language = $this->apps?->languageLocked()
+            ? (string) $user->getLanguage()
+            : (string) ($data['language'] ?? $user->getLanguage());
         if (!in_array($language, UiLanguages::SUPPORTED, true)) {
             $errors['language'] = 'Choose one of the available languages.';
         }

@@ -25,7 +25,7 @@ interface AppAbout {
 
 /** An app opened from the sidebar: its page inside the workspace, or why it cannot be opened here. */
 export function AppOpenPage() {
-  const { t } = useI18n();
+  const { t, uiLocale } = useI18n();
   const { id = '' } = useParams();
   const about = useQuery({ queryKey: ['apps', 'about', id], queryFn: () => api<AppAbout>(`/apps/${id}/about`) });
 
@@ -34,7 +34,9 @@ export function AppOpenPage() {
   const app = about.data;
 
   if (app.frame) {
-    return <iframe key={app.id} className="app-frame" title={app.name} src={app.frame} />;
+    // the app page shows itself in the workspace's interface language
+    const frame = `${app.frame}${app.frame.includes('?') ? '&' : '?'}lang=${encodeURIComponent(uiLocale)}`;
+    return <iframe key={app.id} className="app-frame" title={app.name} src={frame} />;
   }
 
   return (

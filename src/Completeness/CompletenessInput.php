@@ -6,6 +6,7 @@ namespace Vezo\CatlynWorkspaceBundle\Completeness;
 
 use Catlyn\Tool;
 use InvalidArgumentException;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Checks channels and completeness rules as they come from the API or an import file.
@@ -17,7 +18,7 @@ final class CompletenessInput
      *
      * @throws InvalidArgumentException
      */
-    public static function channels(array $input): array
+    public static function channels(array $input, UiTranslator $i18n): array
     {
         $valid = Tool::getValidLanguages();
         $out = [];
@@ -26,7 +27,7 @@ final class CompletenessInput
             $code = strtolower(trim((string) ($c['code'] ?? '')));
             $name = trim((string) ($c['name'] ?? ''));
             if (!preg_match('/^[a-z0-9_-]{1,50}$/', $code) || $name === '' || isset($out[$code])) {
-                throw new InvalidArgumentException(sprintf('Invalid or duplicate channel code "%s".', $code));
+                throw new InvalidArgumentException($i18n->trans('Invalid or duplicate channel code "%code%".', ['%code%' => $code]));
             }
             $out[$code] = [
                 'code' => $code,
@@ -51,7 +52,7 @@ final class CompletenessInput
      *
      * @throws InvalidArgumentException
      */
-    public static function rules(array $schema, array $input, array $channels): array
+    public static function rules(array $schema, array $input, array $channels, UiTranslator $i18n): array
     {
         $locales = [RuleRepository::ALL_LOCALES, ...Tool::getValidLanguages()];
         $rules = [];
@@ -60,7 +61,7 @@ final class CompletenessInput
             $channel = (string) ($rule['channel'] ?? '');
             $locale = (string) ($rule['locale'] ?? RuleRepository::ALL_LOCALES);
             if (!in_array($channel, $channels, true) || !in_array($locale, $locales, true)) {
-                throw new InvalidArgumentException(sprintf('Unknown channel or locale "%s / %s".', $channel, $locale));
+                throw new InvalidArgumentException($i18n->trans('Unknown channel or locale "%channel% / %locale%".', ['%channel%' => $channel, '%locale%' => $locale]));
             }
             $fields = [];
             foreach ((array) ($rule['fields'] ?? []) as $f) {

@@ -140,7 +140,7 @@ class AccessRoleController extends AbstractAccessController
 
         $after = [];
         try {
-            $after = AccessState::write($role, $data, $this->known());
+            $after = AccessState::write($role, $data, $this->known(), $this->i18n);
         } catch (ValidationFailed $e) {
             $errors += $e->errors;
         }

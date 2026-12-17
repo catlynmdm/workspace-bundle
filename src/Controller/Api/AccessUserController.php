@@ -263,7 +263,7 @@ class AccessUserController extends AbstractAccessController
         if (array_key_exists('contentLanguages', $data)) {
             $languages = array_values(array_unique(array_map('strval', (array) $data['contentLanguages'])));
             if ($unknown = array_diff($languages, Tool::getValidLanguages())) {
-                $errors['contentLanguages'] = 'Unknown language: ' . implode(', ', $unknown);
+                $errors['contentLanguages'] = $this->i18n->trans('Unknown language: %names%', ['%names%' => implode(', ', $unknown)]);
             } else {
                 $user->setContentLanguages($languages);
             }
@@ -286,7 +286,7 @@ class AccessUserController extends AbstractAccessController
         }
         $after = [];
         try {
-            $after = AccessState::write($user, $data, $this->known());
+            $after = AccessState::write($user, $data, $this->known(), $this->i18n);
         } catch (ValidationFailed $e) {
             $errors += $e->errors;
         }

@@ -61,12 +61,12 @@ class AssetController extends AbstractApiController
             throw new BadRequestHttpException('No file uploaded.');
         }
         if ($file->getSize() > $maxUploadMb * 1024 * 1024) {
-            throw new BadRequestHttpException(sprintf('Files can be at most %d MB.', $maxUploadMb));
+            throw new BadRequestHttpException($this->i18n->trans('Files can be at most %size% MB.', ['%size%' => $maxUploadMb]));
         }
 
         $folder = Asset\Service::createFolderByPath($uploadFolder);
         if (!$folder->isAllowed('create', $user)) {
-            throw new AccessDeniedHttpException('You cannot upload into ' . $uploadFolder . '.');
+            throw new AccessDeniedHttpException($this->i18n->trans('You cannot upload into %folder%.', ['%folder%' => $uploadFolder]));
         }
 
         $filename = ElementService::getValidKey($file->getClientOriginalName(), 'asset') ?: 'upload';
@@ -88,7 +88,7 @@ class AssetController extends AbstractApiController
     private function requireAssets(\Catlyn\Model\User $user): void
     {
         if (!$user->isAllowed('assets')) {
-            throw new AccessDeniedHttpException('Missing permission "assets".');
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => 'assets']));
         }
     }
 }

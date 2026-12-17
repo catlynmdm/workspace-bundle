@@ -27,6 +27,7 @@
 }
 .detail-hero {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 18px;
   padding: 14px 20px;
@@ -53,7 +54,8 @@
 }
 .detail-title {
   min-width: 0;
-  flex: 1;
+  /* the title keeps room; with longer labels (Send to …) the actions move to a line of their own */
+  flex: 1 1 340px;
 }
 .detail-eyebrow {
   display: flex;
@@ -290,8 +292,11 @@
 .detail-actions {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
 .detail-actions .btn {
   height: 36px;

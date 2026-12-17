@@ -6,11 +6,13 @@ namespace Vezo\CatlynWorkspaceBundle\FieldType\Container;
 
 use Catlyn\Model\DataObject\ClassDefinition\Data;
 use Catlyn\Model\DataObject\Concrete;
+use Symfony\Contracts\Service\Attribute\Required;
 use Vezo\CatlynWorkspaceBundle\FieldType\AbstractFieldType;
 use Vezo\CatlynWorkspaceBundle\FieldType\ContainerFieldTypeInterface;
 use Vezo\CatlynWorkspaceBundle\FieldType\FieldTypeRegistry;
 use Vezo\CatlynWorkspaceBundle\FieldType\ReferenceMap;
 use Vezo\CatlynWorkspaceBundle\FieldType\RegistryAwareInterface;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 use Vezo\CatlynWorkspaceBundle\Query\FilterContext;
 use Vezo\CatlynWorkspaceBundle\Schema\FieldDescriber;
 
@@ -23,9 +25,23 @@ abstract class AbstractContainerType extends AbstractFieldType implements Contai
 {
     protected FieldTypeRegistry $registry;
 
+    private ?UiTranslator $i18n = null;
+
     public function setRegistry(FieldTypeRegistry $registry): void
     {
         $this->registry = $registry;
+    }
+
+    #[Required]
+    public function setUiTranslator(UiTranslator $i18n): void
+    {
+        $this->i18n = $i18n;
+    }
+
+    /** A message with placeholders in the interface language; English where the type was built by hand. */
+    protected function text(string $message, array $params): string
+    {
+        return $this->i18n?->trans($message, $params) ?? strtr($message, array_map('strval', $params));
     }
 
     public function getCapabilities(Data $definition): array

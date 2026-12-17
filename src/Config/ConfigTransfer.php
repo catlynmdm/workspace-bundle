@@ -17,6 +17,7 @@ use Vezo\CatlynWorkspaceBundle\Completeness\RuleRepository;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
 use Vezo\CatlynWorkspaceBundle\Schema\SchemaProvider;
 use Vezo\CatlynWorkspaceBundle\Settings\WorkspaceSettings;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * The workspace configuration as one YAML file: runtime settings, channels, and per class
@@ -49,6 +50,7 @@ final class ConfigTransfer
         private RuleRepository $rules,
         private CompletenessStore $store,
         private WorkspaceSettings $settings,
+        private UiTranslator $i18n,
     ) {
     }
 
@@ -86,13 +88,13 @@ final class ConfigTransfer
         try {
             $doc = Yaml::parse($yaml);
         } catch (ParseException $e) {
-            throw new ValidationFailed(['file' => 'This is not valid YAML: ' . $e->getMessage()]);
+            throw new ValidationFailed(['file' => $this->i18n->trans('This is not valid YAML: %error%', ['%error%' => $e->getMessage()])]);
         }
         if (is_array($doc) && is_array($doc[self::LEGACY_ROOT] ?? null)) {
             return ['classes' => $doc[self::LEGACY_ROOT]];
         }
         if (!is_array($doc) || !is_array($doc[self::ROOT] ?? null)) {
-            throw new ValidationFailed(['file' => sprintf('The file has no "%s" key. Use a file exported here.', self::ROOT)]);
+            throw new ValidationFailed(['file' => $this->i18n->trans('The file has no "%key%" key. Use a file exported here.', ['%key%' => self::ROOT])]);
         }
 
         return $doc[self::ROOT];
@@ -173,7 +175,7 @@ final class ConfigTransfer
 
         if (isset($doc['channels'])) {
             try {
-                $this->channels->replace(CompletenessInput::channels($doc['channels']));
+                $this->channels->replace(CompletenessInput::channels($doc['channels'], $this->i18n));
             } catch (InvalidArgumentException $e) {
                 $errors['channels'] = $e->getMessage();
             }
@@ -200,7 +202,7 @@ final class ConfigTransfer
                 continue;
             }
             try {
-                $this->rules->replace($schema['class']['id'], CompletenessInput::rules($schema, is_array($rules) ? $rules : [], $codes));
+                $this->rules->replace($schema['class']['id'], CompletenessInput::rules($schema, is_array($rules) ? $rules : [], $codes, $this->i18n));
             } catch (InvalidArgumentException $e) {
                 $errors['completeness.' . $name] = $e->getMessage();
             }

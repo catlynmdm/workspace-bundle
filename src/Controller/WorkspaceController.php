@@ -19,8 +19,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Vezo\CatlynWorkspaceBundle\UiLanguages;
 use Vezo\CatlynWorkspaceBundle\Asset\AssetStorage;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 use Vezo\CatlynWorkspaceBundle\Preference\PreferenceRepository;
 use Vezo\CatlynWorkspaceBundle\Apps\AppManager;
 use Vezo\CatlynWorkspaceBundle\Security\LoginAuthenticator;
@@ -53,6 +55,8 @@ class WorkspaceController extends AbstractController
         private array $ssoButtons,
         private ?array $demoLogin = null,
         private ?AppManager $apps = null,
+        private array $objectActions = [],
+        private ?TranslatorInterface $translator = null,
     ) {
     }
 
@@ -114,7 +118,21 @@ class WorkspaceController extends AbstractController
         }
         $preferences = $this->preferences->all($user->getId());
 
-        return $this->shell($user->getLanguage() ?: 'en', [
+        // a public demo follows the browser and offers no switcher
+        $language = $this->apps?->languageLocked()
+            ? ($request->getPreferredLanguage(UiLanguages::SUPPORTED) ?? 'en')
+            : ($user->getLanguage() ?: 'en');
+
+        return $this->shell($language, [
+            'objectActions' => array_map(fn (array $a) => [
+                'id' => $a['id'],
+                'target' => $a['target'],
+                'label' => $a['label'],
+                'icon' => $a['icon'],
+                'classes' => $a['classes'],
+                'url' => $a['url'],
+                'demo' => (bool) $this->apps?->isActionRestricted($a['id']),
+            ], array_values(array_filter($this->objectActions, fn (array $a) => $a['url'] !== null || $this->apps?->isActionRestricted($a['id'])))),
             'csrfToken' => $csrf->getCsrfToken($session),
             'logoutToken' => $this->csrfTokens->getToken('catlyn_workspace_logout')->getValue(),
             'adminUrl' => $user->isAdmin() || $user->isAllowed(Permissions::CLASSIC_ADMIN) ? '/admin' : null,
@@ -124,7 +142,7 @@ class WorkspaceController extends AbstractController
                 'name' => $user->getName(),
                 'displayName' => trim($user->getFirstname() . ' ' . $user->getLastname()) ?: $user->getName(),
                 'email' => $user->getEmail(),
-                'language' => $user->getLanguage() ?: 'en',
+                'language' => $language,
                 'admin' => $user->isAdmin(),
                 'permissions' => $permissions,
                 'twoFactor' => (bool) $user->getTwoFactorAuthentication('enabled'),
@@ -158,6 +176,11 @@ class WorkspaceController extends AbstractController
 
         return array_map(fn (array $b) => [
             'label' => $b['label'],
+            // the login page switches language without a reload, so it gets every one
+            'labels' => $this->translator ? array_combine(UiLanguages::SUPPORTED, array_map(
+                fn (string $language) => $this->translator->trans($b['label'], [], UiTranslator::DOMAIN, $language),
+                UiLanguages::SUPPORTED,
+            )) : null,
             'icon' => $b['icon'] ?? null,
             'url' => $this->apps->contactUrl() ?? '',
             'demo' => true,
@@ -172,7 +195,7 @@ class WorkspaceController extends AbstractController
     private function flags(): array
     {
         $flags = [];
-        foreach (array_unique([...Tool::getValidLanguages(), 'en', 'de']) as $language) {
+        foreach (array_unique([...Tool::getValidLanguages(), ...UiLanguages::SUPPORTED]) as $language) {
             $flags[$language] = AdminTool::getLanguageFlagFile((string) $language, false);
         }
 
@@ -196,6 +219,7 @@ class WorkspaceController extends AbstractController
                 'apiBase' => $this->routePrefix . '/api/v1',
                 'language' => $language,
                 'uiLanguages' => UiLanguages::SUPPORTED,
+                'languageLocked' => (bool) $this->apps?->languageLocked(),
                 'locales' => Tool::getValidLanguages(),
                 'flags' => $this->flags(),
                 'assetStorage' => $this->assetStorage->kind(),

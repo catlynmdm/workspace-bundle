@@ -51,7 +51,7 @@ class BlockType extends AbstractContainerType
             $rows[] = $row->elements;
         }
         if ($max && count($rows) > $max) {
-            throw new \InvalidArgumentException(sprintf('At most %d items are allowed.', $max));
+            throw new \InvalidArgumentException($this->text('At most %max% items are allowed.', ['%max%' => $max]));
         }
 
         $this->write($object, $definition, $rows ?: null, $locale);

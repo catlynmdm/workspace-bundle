@@ -51,7 +51,7 @@ class DashboardController extends AbstractApiController
     public function widget(string $type, Request $request): JsonResponse
     {
         $user = $this->guard($request);
-        $widget = $this->dashboard->widget($type) ?? throw new NotFoundHttpException(sprintf('Unknown widget "%s".', $type));
+        $widget = $this->dashboard->widget($type) ?? throw new NotFoundHttpException($this->i18n->trans('Unknown widget "%widget%".', ['%widget%' => $type]));
 
         $class = $request->query->get('class');
         $schema = $class ? $this->schemaFor($class) : null;

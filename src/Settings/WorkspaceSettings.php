@@ -6,6 +6,7 @@ namespace Vezo\CatlynWorkspaceBundle\Settings;
 
 use Catlyn\Model\Tool\SettingsStore;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Workspace settings an admin may change at runtime. The bundle config (catlyn_workspace.yaml)
@@ -33,7 +34,7 @@ class WorkspaceSettings
     private ?array $overrides = null;
 
     /** @param array<string, mixed> $defaults */
-    public function __construct(private array $defaults)
+    public function __construct(private array $defaults, private UiTranslator $i18n)
     {
     }
 
@@ -146,9 +147,9 @@ class WorkspaceSettings
 
     private function clean(string $key, mixed $value): mixed
     {
-        $int = static function (mixed $v, int $min, int $max): int {
+        $int = function (mixed $v, int $min, int $max): int {
             if (!is_numeric($v) || (int) $v != $v || $v < $min || $v > $max) {
-                throw new \InvalidArgumentException(sprintf('Enter a whole number from %d to %d.', $min, $max));
+                throw new \InvalidArgumentException($this->i18n->trans('Enter a whole number from %min% to %max%.', ['%min%' => $min, '%max%' => $max]));
             }
 
             return (int) $v;

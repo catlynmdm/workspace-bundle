@@ -11,6 +11,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Vezo\CatlynWorkspaceBundle\Config\ClassConfigProvider;
 use Vezo\CatlynWorkspaceBundle\Query\ListingRequest;
 use Vezo\CatlynWorkspaceBundle\Query\ProductSearchInterface;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Starts jobs: freezes the selection into a list of ids, so later edits to the
@@ -29,6 +30,7 @@ class JobService
         private ClassConfigProvider $configs,
         private ProductSearchInterface $search,
         private MessageBusInterface $bus,
+        private UiTranslator $i18n,
     ) {
         foreach ($types as $type) {
             $this->types[$type->name()] = $type;
@@ -37,7 +39,7 @@ class JobService
 
     public function type(string $name): JobTypeInterface
     {
-        return $this->types[$name] ?? throw new \InvalidArgumentException(sprintf('Unknown job type "%s".', $name));
+        return $this->types[$name] ?? throw new \InvalidArgumentException($this->i18n->trans('Unknown job type "%type%".', ['%type%' => $name]));
     }
 
     /**
@@ -47,7 +49,7 @@ class JobService
     {
         $type = $this->type($typeName);
         if (!$user->isAdmin() && !$user->isAllowed($type->permission())) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', $type->permission()));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => $type->permission()]));
         }
         $options = $type->validate($schema, $options, $user);
 
@@ -67,7 +69,7 @@ class JobService
             throw new \InvalidArgumentException('Nothing selected.');
         }
         if (count($ids) > self::MAX_OBJECTS) {
-            throw new \InvalidArgumentException(sprintf('At most %d objects per job.', self::MAX_OBJECTS));
+            throw new \InvalidArgumentException($this->i18n->trans('At most %max% objects per job.', ['%max%' => self::MAX_OBJECTS]));
         }
 
         $id = $this->jobs->create($typeName, $user->getId(), $schema['class']['id'], $schema['class']['title'], count($ids), [
@@ -91,7 +93,7 @@ class JobService
     {
         $type = $this->type($typeName);
         if (!$user->isAdmin() && !$user->isAllowed($type->permission())) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', $type->permission()));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => $type->permission()]));
         }
         $options = $type->validate([], ['ids' => $ids] + $options, $user);
         $ids = $options['ids'];

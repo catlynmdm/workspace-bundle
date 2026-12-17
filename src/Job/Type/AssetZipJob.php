@@ -10,6 +10,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Vezo\CatlynWorkspaceBundle\Controller\Api\AssetLibraryController;
 use Vezo\CatlynWorkspaceBundle\Job\JobContext;
 use Vezo\CatlynWorkspaceBundle\Job\JobTypeInterface;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Packs the chosen assets into one ZIP in the background; the jobs menu shows
@@ -20,7 +21,7 @@ class AssetZipJob implements JobTypeInterface
     public const MAX_FILES = 5000;
     private const KEEP_DAYS = 7;
 
-    public function __construct(private string $exportDir)
+    public function __construct(private string $exportDir, private UiTranslator $i18n)
     {
     }
 
@@ -39,7 +40,7 @@ class AssetZipJob implements JobTypeInterface
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($options['ids'] ?? [])))));
         if (count($ids) > self::MAX_FILES) {
-            throw new \InvalidArgumentException(sprintf('At most %d files per ZIP.', self::MAX_FILES));
+            throw new \InvalidArgumentException($this->i18n->trans('At most %max% files per ZIP.', ['%max%' => self::MAX_FILES]));
         }
         $ids = array_values(array_filter($ids, static function (int $id) use ($user): bool {
             $asset = Asset::getById($id);

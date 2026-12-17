@@ -7,7 +7,9 @@ namespace Vezo\CatlynWorkspaceBundle\Menu;
 use Catlyn\Model\User;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Vezo\CatlynWorkspaceBundle\Apps\AppCatalog;
 use Vezo\CatlynWorkspaceBundle\Apps\AppManager;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 use Vezo\CatlynWorkspaceBundle\Security\Permissions;
 
 /** Collects the entries of all providers and drops what the user may not open. */
@@ -25,6 +27,7 @@ class MenuBuilder
         #[Autowire('%catlyn_workspace.menu_sections%')]
         private array $customSections = [],
         private ?AppManager $apps = null,
+        private ?UiTranslator $i18n = null,
     ) {
     }
 
@@ -46,6 +49,9 @@ class MenuBuilder
         foreach ($this->providers as $provider) {
             // entries of a marketplace app go under Apps, with the app's icon, and vanish when it is off
             $app = $this->apps?->ownerOf($provider::class);
+            if ($app && $this->i18n) {
+                $app = AppCatalog::localize($app, $this->i18n->locale());
+            }
             if ($app && !$this->apps->isEnabled($app['id'])) {
                 continue;
             }
@@ -57,13 +63,14 @@ class MenuBuilder
                 if ($app) {
                     $shown[$app['id']] = true;
                     // the app's main entry opens inside the workspace; further entries keep their own link
-                    $item = $this->appItem($item->id, $item->label, $item->path, $item->href, $app['icon'] ?? $item->icon, $first ? $app : null, $item->count);
+                    $item = $this->appItem($item->id, $first ? $app['name'] : $item->label, $item->path, $item->href, $app['icon'] ?? $item->icon, $first ? $app : null, $item->count);
                     $first = false;
                 }
                 $bySection[$moveTo[$item->id] ?? $item->section][$item->id] = $item;
             }
         }
         foreach ($this->apps?->all() ?? [] as $app) {
+            $app = $this->i18n ? AppCatalog::localize($app, $this->i18n->locale()) : $app;
             // an installed app that brings no entry of its own gets one from the catalogue
             $open = $app['path'] || $app['href'];
             $allowed = $app['permission'] === null || $user->isAllowed($app['permission']);

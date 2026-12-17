@@ -1,3 +1,5 @@
+import { fr, frTypeNames } from './text.fr';
+import { it, itTypeNames } from './text.it';
 import { format } from '../i18n/format';
 import { useI18n } from '../i18n';
 
@@ -735,7 +737,7 @@ const de: Record<ClassKey, string> = {
 };
 
 /** Names of the common types; others are shown as their key, split into words. */
-const typeNames: Record<'en' | 'de', Record<string, string>> = {
+const typeNames: Record<string, Record<string, string>> = {
   en: {
     panel: 'Panel', tabpanel: 'Tabs', fieldset: 'Field set', fieldcontainer: 'Field container', region: 'Region', accordion: 'Accordion', text: 'Text block', iframe: 'Iframe',
     input: 'Text', textarea: 'Text area', wysiwyg: 'Rich text', numeric: 'Number', checkbox: 'Checkbox', select: 'Select', multiselect: 'Multi-select',
@@ -754,16 +756,20 @@ const typeNames: Record<'en' | 'de', Record<string, string>> = {
   },
 };
 
+typeNames.fr = frTypeNames;
+typeNames.it = itTypeNames;
+
+const dictionaries: Record<string, Record<ClassKey, string>> = { en, de, fr, it };
+
 const humanize = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 
 export function useClassText() {
   const { uiLocale } = useI18n();
-  const lang = uiLocale === 'de' ? 'de' : 'en';
-  const dict: Record<ClassKey, string> = lang === 'de' ? de : en;
+  const dict: Record<ClassKey, string> = dictionaries[uiLocale] ?? en;
   return {
     c: (key: ClassKey, params?: Record<string, string | number>) =>
-      format(dict[key] ?? en[key], params),
-    typeName: (type: string) => typeNames[lang][type] ?? humanize(type),
+      format(dict[key] ?? en[key], params, uiLocale),
+    typeName: (type: string) => typeNames[uiLocale]?.[type] ?? typeNames.en[type] ?? humanize(type),
     /** Label of a setting key: known ones translated, others humanized. */
     setting: (key: string) => {
       const k = (`settings.${key}` in dict ? `settings.${key}` : `general.${key}`) as ClassKey;

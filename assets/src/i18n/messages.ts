@@ -1,3 +1,5 @@
+import { fr } from './messages.fr';
+import { it } from './messages.it';
 const en = {
   'app.workspace': 'Workspace',
   'app.classes': 'Data classes',
@@ -798,6 +800,12 @@ const en = {
   "demo.app.text": "{name} is part of Catlyn, but it is not switched on in this public demo. Ask us and we show it to you in a guided demo.",
   "demo.sso.title": "Single sign-on is not switched on in this demo",
   "demo.sso.text": "Catlyn signs people in with Google, Microsoft Entra ID or any OpenID Connect provider. Ask us and we show it to you in a guided demo.",
+  'objectAction.sendTo': 'Send to {target}',
+  'objectAction.sending': 'Sending…',
+  'objectAction.sent': 'Sent to {target}.',
+  'objectAction.failed': 'Could not send to {target}.',
+  'objectAction.demoTitle': 'Not available in the demo',
+  'objectAction.demoText': 'Sending products to {target} is disabled in this demo version. Ask us and we will show it to you in a guided demo.',
 };
 
 export type MessageKey = keyof typeof en;
@@ -1602,6 +1610,12 @@ const de: Record<MessageKey, string> = {
   "demo.app.text": "{name} gehört zu Catlyn, ist in dieser öffentlichen Demo aber nicht eingeschaltet. Fragen Sie uns, wir zeigen es Ihnen in einer geführten Demo.",
   "demo.sso.title": "Single Sign-on ist in dieser Demo nicht eingeschaltet",
   "demo.sso.text": "Catlyn meldet Personen mit Google, Microsoft Entra ID oder jedem OpenID-Connect-Anbieter an. Fragen Sie uns, wir zeigen es Ihnen in einer geführten Demo.",
+  'objectAction.sendTo': 'An {target} senden',
+  'objectAction.sending': 'Wird gesendet…',
+  'objectAction.sent': 'An {target} gesendet.',
+  'objectAction.failed': 'Senden an {target} fehlgeschlagen.',
+  'objectAction.demoTitle': 'In der Demo nicht verfügbar',
+  'objectAction.demoText': 'Das Senden von Produkten an {target} ist in dieser Demoversion deaktiviert. Fragen Sie uns, wir zeigen es Ihnen in einer geführten Demo.',
 };
 
-export const messages: Record<string, Record<MessageKey, string>> = { en, de };
+export const messages: Record<string, Record<MessageKey, string>> = { en, de, fr, it };

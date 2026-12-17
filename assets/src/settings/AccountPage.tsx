@@ -5,7 +5,7 @@ import { ErrorState } from '../components/States';
 import { PasswordDialog } from '../layout/AccountDialogs';
 import { Icon } from '../layout/icons';
 import { Confirm, fieldErrors, useToast } from '../access/ui';
-import { useI18n } from '../i18n';
+import { useI18n, LANGUAGE_NAMES } from '../i18n';
 import { useAccount, useAccountWrite, useTwoFactorSetup, type Account } from './api';
 import './settings.css';
 
@@ -78,14 +78,17 @@ function ProfileCard({ account, notify }: { account: Account; notify: Notify }) 
         {field('firstname')}
         {field('lastname')}
         {field('email', 'email')}
-        <label className="field">
-          <span>{t('account.language')}</span>
-          <select className="input" value={draft.language} onChange={(e) => setDraft({ ...draft, language: e.target.value })}>
-            <option value="en">English</option>
-            <option value="de">Deutsch</option>
-          </select>
-          {errors.language && <span className="form-error" role="alert">{errors.language}</span>}
-        </label>
+        {!bootstrap.languageLocked && (
+          <label className="field">
+            <span>{t('account.language')}</span>
+            <select className="input" value={draft.language} onChange={(e) => setDraft({ ...draft, language: e.target.value })}>
+              {bootstrap.uiLanguages.map((l) => (
+                <option key={l} value={l}>{LANGUAGE_NAMES[l] ?? l.toUpperCase()}</option>
+              ))}
+            </select>
+            {errors.language && <span className="form-error" role="alert">{errors.language}</span>}
+          </label>
+        )}
       </div>
       <div className="ws-actions">
         <span className="grow" />

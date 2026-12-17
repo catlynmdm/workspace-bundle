@@ -29,7 +29,7 @@ class SelectOptionsController extends AbstractApiController
         // select fields in classes, field collections, bricks and stores pick from this list
         $account = $this->account($request);
         if (!array_filter([self::PERMISSION, 'classes', 'fieldcollections', 'objectbricks', 'classificationstore'], $account->isAllowed(...))) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', self::PERMISSION));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => self::PERMISSION]));
         }
 
         return $this->ok(['selectOptions' => $this->sets->list(), 'provider' => SelectOptionSets::PROVIDER]);
@@ -92,7 +92,7 @@ class SelectOptionsController extends AbstractApiController
     private function editor(Request $request): void
     {
         if (!$this->account($request)->isAllowed(self::PERMISSION)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', self::PERMISSION));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => self::PERMISSION]));
         }
     }
 }

@@ -234,7 +234,7 @@ class ClassificationStoreController extends AbstractApiController
     private function editor(Request $request): void
     {
         if (!$this->account($request)->isAllowed(self::PERMISSION)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', self::PERMISSION));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => self::PERMISSION]));
         }
     }
 }

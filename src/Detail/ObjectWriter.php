@@ -10,6 +10,7 @@ use Catlyn\Model\Element\Service as ElementService;
 use Catlyn\Model\Element\ValidationException;
 use Catlyn\Model\User;
 use Vezo\CatlynWorkspaceBundle\FieldType\FieldTypeRegistry;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Writes edits through the normal object API, so versions, events and
@@ -20,6 +21,7 @@ class ObjectWriter
     public function __construct(
         private ObjectPresenter $presenter,
         private FieldTypeRegistry $fieldTypes,
+        private UiTranslator $i18n,
     ) {
     }
 
@@ -63,7 +65,7 @@ class ObjectWriter
     {
         $fqcn = 'Catlyn\\Model\\DataObject\\' . ucfirst($className);
         if (!class_exists($fqcn)) {
-            throw new \InvalidArgumentException(sprintf('No model class for "%s".', $className));
+            throw new \InvalidArgumentException($this->i18n->trans('No model class for "%class%".', ['%class%' => $className]));
         }
 
         $key = ElementService::getValidKey($key, 'object');
@@ -71,7 +73,7 @@ class ObjectWriter
             throw new ValidationFailed(['_key' => 'A key is required.']);
         }
         if (DataObject\Service::pathExists($parent->getRealFullPath() . '/' . $key)) {
-            throw new ValidationFailed(['_key' => sprintf('"%s" already exists in this folder.', $key)]);
+            throw new ValidationFailed(['_key' => $this->i18n->trans('"%key%" already exists in this folder.', ['%key%' => $key])]);
         }
 
         /** @var Concrete $object */
@@ -110,7 +112,8 @@ class ObjectWriter
                 return;
             }
             $field = preg_match('/\[\s*([A-Za-z0-9_]+)\s*\]/', $ex->getMessage(), $m) ? $m[1] : '_';
-            $message = $this->readable($ex->getMessage());
+            // several messages may end up in one string, so translate each before joining
+            $message = $this->i18n->trans($this->readable($ex->getMessage()));
             $errors[$field] = isset($errors[$field]) ? $errors[$field] . ' ' . $message : $message;
         };
         $walk($e);

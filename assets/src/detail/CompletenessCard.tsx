@@ -41,7 +41,7 @@ export function CompletenessCard({ data, payload, channel, locale, onPick, onJum
             <tbody>
               {data.channels.map((c) => (
                 <tr key={c.code}>
-                  <th scope="row">{c.name}</th>
+                  <th scope="row">{c.label ?? c.name}</th>
                   {locales.map((l) => {
                     const s = c.activeLocales.includes(l) ? score(c.code, l) : undefined;
                     const active = c.code === channel && l === locale;

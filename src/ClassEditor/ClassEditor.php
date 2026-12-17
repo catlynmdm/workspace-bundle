@@ -9,6 +9,7 @@ use Catlyn\Model\DataObject\ClassDefinition\Layout;
 use Catlyn\Model\DataObject\ClassDefinition\Service;
 use Catlyn\Model\User;
 use Vezo\CatlynWorkspaceBundle\Detail\ValidationFailed;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 use Vezo\CatlynWorkspaceBundle\Schema\SchemaBuilder;
 
 /**
@@ -22,6 +23,7 @@ final class ClassEditor
         private ClassValidator $validator,
         private ClassBackups $backups,
         private SchemaBuilder $schemas,
+        private UiTranslator $i18n,
     ) {
     }
 
@@ -88,7 +90,7 @@ final class ClassEditor
         $diff = $this->plan($class, $doc, $renames);
         $missing = array_values(array_diff($diff['dataLoss'], $confirmed));
         if ($missing) {
-            throw new ValidationFailed(['_' => 'Confirm that the stored values of these fields will be lost: ' . implode(', ', $missing) . '.']);
+            throw new ValidationFailed(['_' => $this->i18n->trans('Confirm that the stored values of these fields will be lost: %fields%.', ['%fields%' => implode(', ', $missing)])]);
         }
         if ($diff['empty']) {
             return $diff;

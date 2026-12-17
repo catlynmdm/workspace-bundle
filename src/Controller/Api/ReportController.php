@@ -171,7 +171,7 @@ class ReportController extends AbstractApiController
     {
         $class = ClassDefinition::getByName($report['class']);
         if (!$class) {
-            throw new NotFoundHttpException(sprintf('The class "%s" of this report no longer exists.', $report['class']));
+            throw new NotFoundHttpException($this->i18n->trans('The class "%class%" of this report no longer exists.', ['%class%' => (string) $report['class']]));
         }
 
         return $class;
@@ -181,7 +181,7 @@ class ReportController extends AbstractApiController
     {
         $user = $this->guard($request);
         if (!$user->isAllowed(Permissions::REPORTS) && !$user->isAllowed(Permissions::MANAGE_REPORTS)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', Permissions::REPORTS));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => Permissions::REPORTS]));
         }
 
         return $user;

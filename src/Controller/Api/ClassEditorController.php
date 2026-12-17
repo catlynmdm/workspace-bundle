@@ -323,7 +323,7 @@ class ClassEditorController extends AbstractApiController
     {
         $user = $this->account($request);
         if (!$user->isAllowed(self::PERMISSION)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', self::PERMISSION));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => self::PERMISSION]));
         }
 
         return $user;

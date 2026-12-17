@@ -1,4 +1,6 @@
 import { format } from '../i18n/format';
+import { fr, frPermissions } from './text.fr';
+import { it, itPermissions } from './text.it';
 import { useI18n } from '../i18n';
 
 // Strings of the user and role screens. Kept here rather than in i18n/messages.ts so this
@@ -432,7 +434,7 @@ const de: Record<AccessKey, string> = {
 };
 
 // What each permission key allows. Bundles' own keys fall back to their label.
-const permissionText: Record<'en' | 'de', Record<string, string>> = {
+const permissionText: Record<string, Record<string, string>> = {
   en: {
     objects: 'See and work with data objects, within the folder rights.',
     objects_sort_method: 'Change how the children of an object are sorted.',
@@ -541,16 +543,18 @@ const permissionText: Record<'en' | 'de', Record<string, string>> = {
   },
 };
 
-const dictionaries: Record<string, Record<AccessKey, string>> = { en, de };
+permissionText.fr = frPermissions;
+permissionText.it = itPermissions;
+
+const dictionaries: Record<string, Record<AccessKey, string>> = { en, de, fr, it };
 
 export function useAccessText() {
   const { uiLocale } = useI18n();
   const dict = dictionaries[uiLocale] ?? en;
-  const lang = uiLocale === 'de' ? 'de' : 'en';
   return {
     a: (key: AccessKey, params?: Record<string, string | number>) =>
-      format(dict[key] ?? en[key], params),
-    describe: (permission: string): string | undefined => permissionText[lang][permission] ?? permissionText.en[permission],
+      format(dict[key] ?? en[key], params, uiLocale),
+    describe: (permission: string): string | undefined => permissionText[uiLocale]?.[permission] ?? permissionText.en[permission],
     /** Label of a permission group; bundle categories come as plain text. */
     group: (group: string) => {
       const key = `perm.group.${group}` as AccessKey;

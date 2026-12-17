@@ -7,5 +7,5 @@ namespace Vezo\CatlynWorkspaceBundle;
 final class UiLanguages
 {
     /** @var list<string> */
-    public const SUPPORTED = ['en', 'de'];
+    public const SUPPORTED = ['en', 'de', 'fr', 'it'];
 }

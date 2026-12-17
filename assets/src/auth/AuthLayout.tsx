@@ -1,11 +1,10 @@
 import { bootstrap } from '../bootstrap';
 import type { ReactNode } from 'react';
 import { LocaleSelect } from '../components/Flag';
-import { useI18n } from '../i18n';
+import { useI18n, LANGUAGE_NAMES } from '../i18n';
 import logoLight from '../design/logo-light.svg';
 import background from '../design/login-background.jpg';
 
-const NAMES = { en: 'English', de: 'Deutsch' };
 
 /** Light brand panel on the left, the form card on the right; the panel drops away on small screens. */
 export function AuthLayout({
@@ -38,7 +37,9 @@ export function AuthLayout({
         <div className="auth-card">
           <div className="auth-card-head">
             <img className="auth-logo" src={bootstrap.theme?.logo ?? logoLight} alt={bootstrap.title} />
-            <LocaleSelect label={t('auth.language')} value={language} onChange={onLanguage} locales={bootstrap.uiLanguages} names={NAMES} small />
+            {!bootstrap.languageLocked && (
+              <LocaleSelect label={t('auth.language')} value={language} onChange={onLanguage} locales={bootstrap.uiLanguages} names={LANGUAGE_NAMES} small />
+            )}
           </div>
           {children}
         </div>

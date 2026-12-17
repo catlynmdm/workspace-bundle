@@ -7,6 +7,7 @@ namespace Vezo\CatlynWorkspaceBundle\Access;
 use Catlyn\Model\Element\Service as ElementService;
 use Catlyn\Model\User;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Vezo\CatlynWorkspaceBundle\I18n\UiTranslator;
 
 /**
  * Who may change which user or role. Same base rule as the classic admin (the "users"
@@ -16,10 +17,14 @@ final class AccessRules
 {
     public const MANAGE = 'users';
 
+    public function __construct(private UiTranslator $i18n)
+    {
+    }
+
     public function requireManager(User $actor): void
     {
         if (!$actor->isAllowed(self::MANAGE)) {
-            throw new AccessDeniedHttpException(sprintf('Missing permission "%s".', self::MANAGE));
+            throw new AccessDeniedHttpException($this->i18n->trans('Missing permission "%permission%".', ['%permission%' => self::MANAGE]));
         }
     }
 
@@ -60,7 +65,7 @@ final class AccessRules
 
         foreach (array_diff($after['permissions'], $before['permissions']) as $key) {
             if (!$actor->isAllowed($key)) {
-                throw new AccessDeniedHttpException(sprintf('You cannot grant "%s": you do not have it yourself.', $key));
+                throw new AccessDeniedHttpException($this->i18n->trans('You cannot grant "%permission%": you do not have it yourself.', ['%permission%' => $key]));
             }
         }
 
@@ -71,13 +76,13 @@ final class AccessRules
             }
             foreach ($role->getPermissions() as $key) {
                 if (!$actor->isAllowed($key)) {
-                    throw new AccessDeniedHttpException(sprintf('You cannot assign role "%s": it grants "%s", which you do not have.', $role->getName(), $key));
+                    throw new AccessDeniedHttpException($this->i18n->trans('You cannot assign role "%role%": it grants "%permission%", which you do not have.', ['%role%' => (string) $role->getName(), '%permission%' => $key]));
                 }
             }
         }
 
-        $this->checkNarrowing($actor->getClasses(), $before['classes'], $after['classes'], 'classes');
-        $this->checkNarrowing($actor->getDocTypes(), $before['docTypes'], $after['docTypes'], 'document types');
+        $this->checkNarrowing($actor->getClasses(), $before['classes'], $after['classes'], 'You can only allow classes that you are allowed yourself.');
+        $this->checkNarrowing($actor->getDocTypes(), $before['docTypes'], $after['docTypes'], 'You can only allow document types that you are allowed yourself.');
 
         foreach ($after['workspaces'] as $type => $rows) {
             $old = array_column($before['workspaces'][$type] ?? [], null, 'path');
@@ -86,7 +91,7 @@ final class AccessRules
                 foreach (AccessState::flags($type) as $flag) {
                     if (!empty($row[$flag]) && empty($old[$row['path']][$flag])
                         && (!$element || !$element->isAllowed($flag, $actor))) {
-                        throw new AccessDeniedHttpException(sprintf('You cannot grant "%s" on %s: you do not have it yourself.', $flag, $row['path']));
+                        throw new AccessDeniedHttpException($this->i18n->trans('You cannot grant "%permission%" on %path%: you do not have it yourself.', ['%permission%' => $flag, '%path%' => $row['path']]));
                     }
                 }
             }
@@ -94,13 +99,13 @@ final class AccessRules
     }
 
     /** An empty list means "all"; someone limited to a list can only hand out part of it. */
-    private function checkNarrowing(array $own, array $before, array $after, string $label): void
+    private function checkNarrowing(array $own, array $before, array $after, string $message): void
     {
         if (!$own || $after === $before) {
             return;
         }
         if (!$after || array_diff($after, $own)) {
-            throw new AccessDeniedHttpException(sprintf('You can only allow %s that you are allowed yourself.', $label));
+            throw new AccessDeniedHttpException($message);
         }
     }
 

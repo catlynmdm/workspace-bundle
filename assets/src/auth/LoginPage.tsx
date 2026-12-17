@@ -13,7 +13,7 @@ export const errorKey = (error: string | undefined): MessageKey => {
 };
 
 export function LoginPage() {
-  const { t } = useI18n();
+  const { t, uiLocale } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
@@ -141,7 +141,7 @@ export function LoginPage() {
                 ) : (
                   <img src={b.icon} alt="" width={18} height={18} />
                 ))}
-              {b.label}
+              {b.labels?.[uiLocale] ?? b.label}
             </button>
           ) : (
             <a key={b.url} className="btn btn-block" href={b.url}>
