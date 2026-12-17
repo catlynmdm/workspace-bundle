@@ -10,7 +10,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: process.env.PIM_BASE_URL ?? 'http://127.0.0.1:8090',
+    baseURL: process.env.PIM_BASE_URL ?? 'http://127.0.0.1',
     // the installed Chrome; `npx playwright install chromium` and PW_CHANNEL= for the bundled one
     channel: process.env.PW_CHANNEL === undefined ? 'chrome' : process.env.PW_CHANNEL || undefined,
     trace: 'retain-on-failure',

@@ -552,7 +552,7 @@ still loads each element once.
 ## Development and tests
 
 Work on the bundle in the [monorepo](https://github.com/catlynmdm/catlyn): `git clone`, then
-`bin/dev-setup` starts the stack on port 8090 with an admin user and sample products.
+`bin/dev-setup` starts the stack on port 80 with an admin user and sample products.
 
 Frontend, in `assets/`:
 
@@ -570,7 +570,7 @@ and then restores the old value. It also checks keyboard focus. `e2e/a11y.spec.t
 container fields and the settings. `e2e/auth.spec.ts` covers the login, logout, the sidebar
 (collapse, persistence, phone drawer) and opens every class in the menu.
 
-- `PIM_BASE_URL` (default `http://127.0.0.1:8090`), `PIM_BASE_PATH` (default `/app`),
+- `PIM_BASE_URL` (default `http://127.0.0.1`), `PIM_BASE_PATH` (default `/app`),
   `PIM_USER` and `PIM_PASSWORD` (default admin/admin) select the install.
 - `PIM_CLASS` (default `Product`) and `PIM_FIELD` (default `Brand`) pick a class and one of
   its text fields.
