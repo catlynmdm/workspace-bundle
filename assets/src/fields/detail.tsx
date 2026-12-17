@@ -7,7 +7,7 @@ import { useRelationOptions } from '../api/hooks';
 import { AssetPickerDialog } from '../dam/AssetPicker';
 import { useI18n } from '../i18n';
 import { Empty, isEmpty, optionLabel, registerFieldType, type EditorProps, type ViewProps } from './registry';
-import { sanitizeHtml } from './sanitize';
+import { htmlText, sanitizeHtml } from './sanitize';
 import { ImagePreview, formatSize } from '../components/ImagePreview';
 
 /* Read-only views and editors for the detail, edit and create pages. */
@@ -43,7 +43,7 @@ registerFieldType('textarea', {
 
 registerFieldType('wysiwyg', {
   wide: true,
-  isEmpty: (v) => isEmpty(v) || String(v).replace(/<[^>]*>/g, '').trim() === '',
+  isEmpty: (v) => isEmpty(v) || htmlText(String(v)).trim() === '',
   view: ({ value, i18n }) =>
     isEmpty(value) ? <Empty i18n={i18n} /> : <div className="view-html" dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(value)) }} />,
   editor: ({ id, value, onChange, invalid, field }) => <RichText id={id} label={field.title} value={(value as string) ?? ''} onChange={onChange} invalid={invalid} />,

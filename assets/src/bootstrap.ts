@@ -67,10 +67,54 @@ export interface Bootstrap {
   demoLogin?: { username: string; password: string } | null;
 }
 
-// Rendered by the server into the page shell.
-export const bootstrap: Bootstrap = JSON.parse(
-  document.getElementById('catlyn-workspace-bootstrap')?.textContent ?? '{}',
-);
+/** A path on this site, such as '/app': no scheme and no '//host'. */
+export const safePath = (value: unknown): string =>
+  typeof value === 'string' && /^\/(?![/\\])[^\s"'<>\\]*$/.test(value) ? value : '';
+
+/**
+ * A link or image address someone configured: a path on this site or an http(s) URL.
+ * Image addresses may also be inline images. Anything else, such as javascript:, gives null.
+ */
+export const safeUrl = (value: unknown, image = false): string | null => {
+  if (typeof value !== 'string' || value === '') return null;
+  if (safePath(value)) return value;
+  if (image && /^data:image\/(png|gif|jpe?g|webp|svg\+xml)[;,]/i.test(value)) return value;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Rendered by the server into the page shell. The paths and the configurable links and logos
+ * are checked here once, so the rest of the app can put them in href and src as they are.
+ */
+function readBootstrap(): Bootstrap {
+  const data: Bootstrap = JSON.parse(document.getElementById('catlyn-workspace-bootstrap')?.textContent ?? '{}');
+  data.basePath = safePath(data.basePath);
+  data.apiBase = safePath(data.apiBase);
+  data.adminUrl = data.adminUrl ? safePath(data.adminUrl) || null : null;
+  if (data.theme) {
+    for (const key of ['logo', 'logo_inverse', 'logo_mark', 'favicon'] as const) {
+      data.theme[key] = safeUrl(data.theme[key], true);
+    }
+  }
+  if (data.demoContactUrl) data.demoContactUrl = safeUrl(data.demoContactUrl);
+  if (data.ssoButtons) {
+    data.ssoButtons = data.ssoButtons
+      .map((b) => ({ ...b, url: safeUrl(b.url) ?? '', icon: safeUrl(b.icon, true) }))
+      .filter((b) => b.url !== '');
+  }
+  if (data.extensions) data.extensions = data.extensions.filter((e) => safeUrl(e) !== null);
+  if (data.flags) {
+    data.flags = Object.fromEntries(Object.entries(data.flags).filter(([, url]) => safeUrl(url, true) !== null));
+  }
+  return data;
+}
+
+export const bootstrap: Bootstrap = readBootstrap();
 
 export const isSignedIn = () => bootstrap.user !== null && bootstrap.user !== undefined;
 
