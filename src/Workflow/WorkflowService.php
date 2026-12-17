@@ -13,6 +13,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Symfony\Component\Workflow\WorkflowInterface;
+use Vezo\CatlynWorkspaceBundle\I18n\DataModelLabels;
 
 /**
  * The Pimcore workflows that apply to an object: places in config order with
@@ -20,7 +21,7 @@ use Symfony\Component\Workflow\WorkflowInterface;
  */
 class WorkflowService
 {
-    public function __construct(private Manager $manager, private Connection $db)
+    public function __construct(private Manager $manager, private Connection $db, private ?DataModelLabels $labels = null)
     {
     }
 
@@ -70,7 +71,7 @@ class WorkflowService
             ];
         }
 
-        return $out;
+        return array_map($this->translated(...), $out);
     }
 
     /** The latest comment left on one of the workflow's transitions, e.g. the reviewer's note. */
@@ -127,8 +128,11 @@ class WorkflowService
         ], true);
     }
 
-    /** Workflows of a class with all their transitions, for bulk actions on the list. */
-    public function forClass(string $className): array
+    /**
+     * Workflows of a class with all their transitions, for bulk actions on the list. Labels are in
+     * the interface language unless $translated is false (the cached schema keeps the saved ones).
+     */
+    public function forClass(string $className, bool $translated = true): array
     {
         $fqcn = 'Catlyn\\Model\\DataObject\\' . ucfirst($className);
         if (!class_exists($fqcn)) {
@@ -162,6 +166,25 @@ class WorkflowService
             ];
         }
 
-        return $out;
+        return $translated ? array_map($this->translated(...), $out) : $out;
+    }
+
+    /** Workflow, place and transition labels through the admin translations, like other data-model names. */
+    private function translated(array $workflow): array
+    {
+        if (!$this->labels) {
+            return $workflow;
+        }
+        $workflow['label'] = $this->labels->label($workflow['label']);
+        foreach (['places', 'transitions'] as $list) {
+            foreach ($workflow[$list] ?? [] as $i => $item) {
+                $workflow[$list][$i]['label'] = $this->labels->label($item['label']);
+                if (isset($item['title'])) {
+                    $workflow[$list][$i]['title'] = $this->labels->label($item['title']);
+                }
+            }
+        }
+
+        return $workflow;
     }
 }

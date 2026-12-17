@@ -53,7 +53,7 @@ class SchemaBuilder
     /** "@workflow" follows the class's first workflow and is left out when there is none. */
     private function withWorkflow(array $system, string $className): array
     {
-        $workflow = $this->workflows->forClass($className)[0] ?? null;
+        $workflow = $this->workflows->forClass($className, false)[0] ?? null;
         if (!$workflow) {
             unset($system['@workflow']);
 

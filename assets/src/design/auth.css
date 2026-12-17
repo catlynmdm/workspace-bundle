@@ -229,6 +229,7 @@
 }
 .auth-demo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -245,11 +246,12 @@
 .auth-demo-text {
   display: grid;
   gap: 2px;
-  flex: 1;
+  flex: 1 1 160px;
 }
+/* longer in French or German: it moves under the account details instead of overflowing */
 .auth-demo-go {
-  flex: none;
-  white-space: nowrap;
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 .auth-demo code {
   font-weight: 600;
