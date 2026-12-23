@@ -12,7 +12,7 @@ export function flagUrl(locale: string): string {
   const known = bootstrap.flags?.[locale];
   if (known) return known;
   const [lang, region] = locale.toLowerCase().split(/[_-]/);
-  return `${BASE}/countries/${region ?? (lang === 'en' ? 'gb' : lang)}.svg`;
+  return `${BASE}/countries/${encodeURIComponent(region ?? (lang === 'en' ? 'gb' : lang))}.svg`;
 }
 
 export function Flag({ locale, size = 16 }: { locale: string; size?: number }) {
