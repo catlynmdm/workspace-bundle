@@ -12,23 +12,26 @@
 
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  min-height: 100%;
-  background: var(--bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--surface);
 }
 .auth-hero {
-  position: relative;
   order: 2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 40px;
-  margin: 16px;
-  padding: 56px 52px;
+  gap: clamp(20px, 4vh, 40px);
+  /* edge to edge and always the full height of the window, also when the form side scrolls */
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  padding: clamp(32px, 6vh, 56px) clamp(32px, 4vw, 64px);
   color: #fff;
   background-color: var(--c-navy);
   background-size: cover;
   background-position: center;
-  border-radius: 28px;
   isolation: isolate;
   overflow: hidden;
 }
@@ -121,17 +124,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 24px;
+  padding: clamp(24px, 5vh, 48px) clamp(24px, 5vw, 72px);
+  background: var(--surface);
 }
+/* the form sits on the white half of the screen, without a card around it */
 .auth-card {
   display: flex;
   flex-direction: column;
-  width: min(432px, 100%);
-  padding: 44px 40px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  box-shadow: 0 26px 64px -34px rgba(15, 23, 42, 0.4);
+  width: min(420px, 100%);
 }
 .auth-card-head {
   display: flex;
@@ -416,6 +416,50 @@
 }
 .rules li.ok {
   color: var(--c-success-text);
+}
+/* shorter windows (laptops, 720 and 768 px high): tighter spacing so the whole form fits without scrolling */
+@media (max-height: 940px) {
+  .auth-card-head {
+    margin-bottom: 20px;
+  }
+  .auth-title,
+  .auth-card h1 {
+    font-size: 26px;
+    margin-bottom: 6px;
+  }
+  .auth-intro {
+    margin-bottom: 18px;
+    font-size: 15px;
+  }
+  .auth-card form {
+    gap: 14px;
+  }
+  .auth-demo {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+  .auth-input {
+    height: 42px;
+  }
+  .auth .btn-block,
+  .auth-sso > .btn {
+    height: 44px;
+  }
+  .auth-sso {
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .auth-hero h2 {
+    font-size: 32px;
+  }
+  .auth-dash-bars {
+    height: 90px;
+  }
+}
+@media (max-height: 640px) {
+  .auth-dash {
+    display: none;
+  }
 }
 @media (max-width: 900px) {
   .auth {
