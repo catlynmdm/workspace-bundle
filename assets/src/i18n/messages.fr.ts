@@ -474,6 +474,7 @@ export const fr: Record<MessageKey, string> = {
   'container.addGroup': 'Ajouter un groupe',
   'auth.signIn': 'Se connecter',
   'auth.signInIntro': 'Utilisez votre compte Catlyn pour continuer.',
+  'auth.welcome': 'Bon retour 👋',
   'auth.username': 'Nom d’utilisateur',
   'auth.password': 'Mot de passe',
   'auth.showPassword': 'Afficher le mot de passe',

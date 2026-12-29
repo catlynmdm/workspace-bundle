@@ -48,7 +48,7 @@ export function LoginPage() {
 
   return (
     <>
-      <h1>{t('auth.signIn')}</h1>
+      <h1 className="auth-title">{t('auth.welcome')}</h1>
       <p className="auth-intro">{t('auth.signInIntro')}</p>
       <AuthError message={error} />
       {bootstrap.demoLogin && (
