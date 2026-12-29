@@ -107,6 +107,15 @@ export const safeUrl = (value: unknown, image = false): string | null => {
 };
 
 /**
+ * A link someone clicks, such as a sign-in button: what safeUrl allows, or a mailto: address.
+ * Not for addresses the app loads itself (images, extension modules).
+ */
+export const safeLink = (value: unknown): string | null => {
+  if (typeof value === 'string' && /^mailto:[^\s"'<>\\]+$/i.test(value)) return value;
+  return safeUrl(value);
+};
+
+/**
  * Rendered by the server into the page shell. The paths and the configurable links and logos
  * are checked here once, so the rest of the app can put them in href and src as they are.
  */
@@ -120,10 +129,10 @@ function readBootstrap(): Bootstrap {
       data.theme[key] = safeUrl(data.theme[key], true);
     }
   }
-  if (data.demoContactUrl) data.demoContactUrl = safeUrl(data.demoContactUrl);
+  if (data.demoContactUrl) data.demoContactUrl = safeLink(data.demoContactUrl);
   if (data.ssoButtons) {
     data.ssoButtons = data.ssoButtons
-      .map((b) => ({ ...b, url: safeUrl(b.url) ?? '', icon: safeUrl(b.icon, true) }))
+      .map((b) => ({ ...b, url: safeLink(b.url) ?? '', icon: safeUrl(b.icon, true) }))
       .filter((b) => b.url !== '');
   }
   if (data.objectActions) {

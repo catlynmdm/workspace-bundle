@@ -364,7 +364,7 @@
   mask: center / contain no-repeat;
   -webkit-mask: center / contain no-repeat;
 }
-.auth-sso .btn {
+.auth-sso > .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -378,7 +378,7 @@
   font-weight: 500;
   transition: border-color 0.12s ease, background 0.12s ease;
 }
-.auth-sso .btn:hover:not(:disabled) {
+.auth-sso > .btn:hover:not(:disabled) {
   border-color: var(--border-strong);
   background: #fff;
   color: var(--auth-body);
